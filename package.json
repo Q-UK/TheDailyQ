@@ -1,0 +1,29 @@
+{
+  "name": "qualco-wordle",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/web",
+    "api",
+    "packages/engine"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "vitest run",
+    "dev": "npm run build -w api && concurrently -k -n api,web,swa -c blue,green,magenta \"npm:dev:api\" \"npm:dev:web\" \"npm:dev:swa\"",
+    "dev:api": "cp api/local.settings.example.json .deploy/api/local.settings.json && cd .deploy/api && func start --port 7071",
+    "dev:web": "npm run dev -w apps/web -- --port 5173 --strictPort",
+    "dev:swa": "node scripts/local-swa-config.mjs && swa start qualco-wordle"
+  },
+  "devDependencies": {
+    "@azure/static-web-apps-cli": "^2.1.0",
+    "azure-functions-core-tools": "^4.17.0",
+    "concurrently": "^10.0.7",
+    "typescript": "^5.6.0",
+    "vitest": "^5.1.2"
+  }
+}

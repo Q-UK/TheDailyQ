@@ -1,0 +1,111 @@
+name: App
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: app-${{ github.event.pull_request.number || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  SWA_NAME: qukwordle-swa
+
+jobs:
+  build:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: |
+            apps/web/dist
+            .deploy/api
+          include-hidden-files: true
+
+  deploy:
+    needs: build
+    # Fork PRs get no OIDC token or secrets, so they only run the build job.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: ${{ github.event_name == 'push' && 'production' || 'preview' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Get deployment token
+        id: token
+        run: |
+          token=$(az staticwebapp secrets list -n "$SWA_NAME" -g "${{ secrets.AZURE_RESOURCE_GROUP }}" --query properties.apiKey -o tsv)
+          echo "::add-mask::$token"
+          echo "value=$token" >> "$GITHUB_OUTPUT"
+      - name: Deploy
+        id: swa
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ steps.token.outputs.value }}
+          action: upload
+          app_location: apps/web/dist
+          api_location: .deploy/api
+          skip_app_build: true
+          skip_api_build: true
+      - name: Point preview at dev DB and register its sign-in redirect
+        if: github.event_name == 'pull_request'
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          AUTH_CLIENT_ID: ${{ secrets.AUTH_CLIENT_ID }}
+          SQL_APP_PASSWORD: ${{ secrets.SQL_APP_PASSWORD }}
+        run: |
+          rg="${{ secrets.AZURE_RESOURCE_GROUP }}"
+          fqdn=$(az sql server list -g "$rg" --query '[0].fullyQualifiedDomainName' -o tsv)
+          az staticwebapp appsettings set -n "$SWA_NAME" -g "$rg" --environment-name "$PR" --setting-names \
+            "SQL_CONNECTION_STRING=Server=tcp:$fqdn,1433;Database=wordle-dev;User ID=wordleapp;Password=$SQL_APP_PASSWORD;Encrypt=true;TrustServerCertificate=false;Connection Timeout=60;" \
+            "AAD_CLIENT_ID=$AUTH_CLIENT_ID" \
+            "AAD_CLIENT_SECRET=${{ secrets.AUTH_CLIENT_SECRET }}" -o none
+          host=$(echo "${{ steps.swa.outputs.static_web_app_url }}" | sed -E 's#https?://##; s#/.*##')
+          ./.github/scripts/redirect-uri.sh add "https://$host/.auth/login/aad/callback"
+
+  close-preview:
+    if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: preview
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Remove preview redirect URI and environment
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          AUTH_CLIENT_ID: ${{ secrets.AUTH_CLIENT_ID }}
+        run: |
+          rg="${{ secrets.AZURE_RESOURCE_GROUP }}"
+          host=$(az staticwebapp environment show -n "$SWA_NAME" -g "$rg" --environment-name "$PR" --query hostname -o tsv || true)
+          [[ -n "$host" ]] && ./.github/scripts/redirect-uri.sh remove "https://$host/.auth/login/aad/callback"
+          az staticwebapp environment delete -n "$SWA_NAME" -g "$rg" --environment-name "$PR" --yes || true

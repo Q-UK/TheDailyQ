@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.deploy/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+local.settings.json
+coverage/
+playwright-report/
+test-results/
+.DS_Store

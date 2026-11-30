@@ -1,0 +1,13 @@
+{
+  "$schema": "https://aka.ms/azure/static-web-apps-cli/schema",
+  "configurations": {
+    "qualco-wordle": {
+      "appLocation": "apps/web",
+      "outputLocation": "dist",
+      "appDevserverUrl": "http://localhost:5173",
+      "apiLocation": "api",
+      "apiDevserverUrl": "http://localhost:7071",
+      "swaConfigLocation": ".deploy/swa-local"
+    }
+  }
+}
