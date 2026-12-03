@@ -1,54 +1,26 @@
 import { useEffect, useState } from 'react';
-import { getClientPrincipal, loginUrl, logoutUrl, type ClientPrincipal } from './auth';
-
-interface Me {
-  userId: string;
-  name: string;
-}
+import { getClientPrincipal, loginUrl, type ClientPrincipal } from './auth';
+import { Game } from './Game';
 
 export function App() {
   const [principal, setPrincipal] = useState<ClientPrincipal | null | undefined>(undefined);
-  const [me, setMe] = useState<Me | null>(null);
-  const [apiError, setApiError] = useState<string | null>(null);
 
   useEffect(() => {
     getClientPrincipal().then(setPrincipal, () => setPrincipal(null));
   }, []);
 
-  useEffect(() => {
-    if (!principal) return;
-    fetch('/api/me')
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`API returned ${r.status}`))))
-      .then(setMe, (e: Error) => setApiError(e.message));
-  }, [principal]);
+  if (principal === undefined) return null;
+  if (principal) return <Game principal={principal} />;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-6 p-6 text-center">
-      <h1 className="text-3xl font-bold tracking-tight">The Daily Q</h1>
-
-      {principal === undefined && <p className="text-zinc-500">Loading…</p>}
-
-      {principal === null && (
-        <a
-          href={loginUrl}
-          className="rounded-md bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700"
-        >
-          Sign in with Microsoft
-        </a>
-      )}
-
-      {principal && (
-        <>
-          <p>
-            Signed in as <strong>{me?.name ?? principal.userDetails}</strong>
-          </p>
-          {apiError && <p className="text-red-600 dark:text-red-400">{apiError}</p>}
-          <p className="text-zinc-500">Today's puzzle is coming soon.</p>
-          <a href={logoutUrl} className="text-sm underline text-zinc-500">
-            Sign out
-          </a>
-        </>
-      )}
+    <main className="flex min-h-full flex-col items-center justify-center gap-6 bg-white p-6 text-center dark:bg-q-night">
+      <h1 className="font-heading text-4xl font-extrabold tracking-tight text-q-blue dark:text-white">The Daily Q</h1>
+      <p className="max-w-xs font-sans text-q-text dark:text-[#c9d1dd]">
+        A new five-letter word every weekday. Play with colleagues across Qualco UK.
+      </p>
+      <a href={loginUrl} className="rounded-md bg-q-blue px-5 py-2.5 font-sans font-bold text-white hover:bg-q-blue-dark">
+        Sign in with Microsoft
+      </a>
     </main>
   );
 }

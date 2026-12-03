@@ -30,6 +30,8 @@ export interface GameDeps {
   answers: readonly string[];
   allowedGuesses: ReadonlySet<string>;
   now: () => Date;
+  /** Shown as a banner when a test clock is active (never in production). */
+  clockNote?: string;
 }
 
 export interface GameView {
@@ -45,6 +47,7 @@ export interface TodayView {
   puzzleNumber: number | null;
   nextPuzzleDate: string;
   game: GameView | null;
+  testClock?: string;
 }
 
 const userInfo = (p: Principal) => ({ id: p.userId, email: p.userDetails, displayName: p.name });
@@ -73,7 +76,13 @@ export async function getToday(deps: GameDeps, user: Principal): Promise<TodayVi
   await deps.store.touchUser(userInfo(user));
   const t = today(deps.now());
   const game = t.puzzleNumber === null ? null : await deps.store.getGame(user.userId, t.puzzleNumber);
-  return { date: t.date, puzzleNumber: t.puzzleNumber, nextPuzzleDate: t.nextPuzzleDate, game: await view(deps, game) };
+  return {
+    date: t.date,
+    puzzleNumber: t.puzzleNumber,
+    nextPuzzleDate: t.nextPuzzleDate,
+    game: await view(deps, game),
+    ...(deps.clockNote && { testClock: deps.clockNote }),
+  };
 }
 
 export interface GuessResult {

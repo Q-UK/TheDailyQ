@@ -22,15 +22,25 @@ test.describe('signed out', () => {
 });
 
 test.describe('signed in', () => {
-  test('shows the user, as returned by the API', async ({ page, context }) => {
+  test('shows the game, and the user in settings', async ({ page, context }) => {
     await signIn(context, alice);
-
-    const me = page.waitForResponse('**/api/me');
     await page.goto('/');
-    expect((await me).status()).toBe(200);
+    await expect(page.getByRole('heading', { name: /The Daily Q/ })).toBeVisible();
+    await expect(page.getByLabel('Keyboard')).toBeVisible();
 
-    await expect(page.getByText('Signed in as')).toContainText(alice.userDetails);
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await expect(page.getByRole('dialog')).toContainText(alice.userDetails);
     await expect(page.getByRole('link', { name: 'Sign out' })).toBeVisible();
+  });
+
+  test('shows how to play on the first visit only', async ({ page, context }) => {
+    await signIn(context, bob, { seenHelp: false });
+    await page.goto('/');
+    await expect(page.getByRole('dialog', { name: 'How to play' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.reload();
+    await expect(page.getByLabel('Keyboard')).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
   test('each user gets their own identity from the API', async ({ browser }) => {

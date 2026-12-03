@@ -12,6 +12,11 @@ A daily five-letter word game for Qualco UK staff, in the style of Wordle. Playe
 - **Monitoring**: Application Insights, shown in Grafana; alerts via incident.io
 - **Tests**: Vitest (engine, API, leaderboard logic) + Playwright end-to-end, run on every PR. E2E runs against the local stack (SWA emulator); tests sign in with the `signIn` helper in `e2e/tests/auth.ts`, which sets the emulator's auth cookie. Real Entra sign-in is not covered by e2e
 
+## Brand (Qualco digital style guide)
+- Colours: A `#ebeaed` light grey, B `#ababab` grey, C `#92a1bc` slate, D `#41aee0` sky, **E `#2f5f9a` Qualco blue (primary)**, hover `#25548f`, F `#89cca1` green, G `#f68f38` orange, H `#ef423d` red, I `#ae1f6d` magenta. Body text `#666666`.
+- Fonts: headings GothamRounded Medium (licensed, so we use self-hosted Nunito as the stand-in); body Arial. Buttons: blue E with white bold Arial.
+- Tiles: correct = green F, present = orange G (the palette has no yellow), absent = grey/slate. High-contrast setting: correct = blue E, present = orange G. Tile text is dark for contrast on the light brand colours.
+
 ## Repo layout
 ```
 /apps/web         React front end
