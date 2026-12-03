@@ -13,6 +13,18 @@ export const SettingsIcon = () => (
 export const TrophyIcon = () => (
   <svg {...base} aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z" /><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" /></svg>
 );
+export const FlameIcon = () => (
+  <svg {...base} aria-hidden="true"><path d="M12 22c4 0 7-2.7 7-7 0-3.5-2.4-6.3-4-8-.4 2-1.6 3.5-3 4 .5-3-1-6.5-4-9 0 3.5-3 6.5-3 11 0 5 3 9 7 9z" /></svg>
+);
+export const GridIcon = () => (
+  <svg {...base} aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
+);
+export const MicrosoftLogo = () => (
+  <svg width="18" height="18" viewBox="0 0 21 21" aria-hidden="true">
+    <rect x="1" y="1" width="9" height="9" fill="#f25022" /><rect x="11" y="1" width="9" height="9" fill="#7fba00" />
+    <rect x="1" y="11" width="9" height="9" fill="#00a4ef" /><rect x="11" y="11" width="9" height="9" fill="#ffb900" />
+  </svg>
+);
 export const CloseIcon = () => (
   <svg {...base} aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
 );

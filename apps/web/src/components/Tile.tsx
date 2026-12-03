@@ -23,7 +23,7 @@ interface TileProps {
   /** 'flip' reveals the colour after `delay` ms; 'pop' on typing; 'bounce' on a win. */
   animation?: 'flip' | 'pop' | 'bounce';
   delay?: number;
-  size?: 'lg' | 'sm';
+  size?: 'lg' | 'md' | 'sm';
 }
 
 export function Tile({ letter, colour, highContrast, animation, delay = 0, size = 'lg' }: TileProps) {
@@ -41,7 +41,7 @@ export function Tile({ letter, colour, highContrast, animation, delay = 0, size 
       role="img"
       aria-label={letter ? `${letter.toUpperCase()}${colour ? `, ${COLOUR_NAMES[colour]}` : ''}` : 'empty'}
       className={`flex aspect-square items-center justify-center border-2 font-heading font-extrabold uppercase select-none ${
-        size === 'lg' ? 'w-full text-3xl' : 'h-9 w-9 text-lg'
+        size === 'lg' ? 'w-full text-3xl' : size === 'md' ? 'h-11 w-11 rounded-md text-2xl sm:h-12 sm:w-12' : 'h-9 w-9 text-lg'
       } ${face} ${anim}`}
       style={
         animation === 'flip'
