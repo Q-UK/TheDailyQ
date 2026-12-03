@@ -2,14 +2,14 @@
 # One-time setup. Run as someone who can create app registrations and grant
 # admin consent, with Owner on the subscription. Safe to re-run.
 #
-#   RG=rg-qualco-wordle GITHUB_REPO=qukjfraser/QualcoWordle ./infra/scripts/bootstrap.sh
+#   RG=rg-qualco-wordle GITHUB_REPO=Q-UK/TheDailyQ ./infra/scripts/bootstrap.sh
 set -euo pipefail
 
 RG=${RG:-rg-qualco-wordle}
 LOCATION=${LOCATION:-uksouth}
 GITHUB_REPO=${GITHUB_REPO:?set GITHUB_REPO=owner/repo}
-AUTH_APP_NAME=${AUTH_APP_NAME:-"Qualco Word Game"}
-DEPLOY_APP_NAME=${DEPLOY_APP_NAME:-"Qualco Word Game - GitHub deploy"}
+AUTH_APP_NAME=${AUTH_APP_NAME:-"The Daily Q"}
+DEPLOY_APP_NAME=${DEPLOY_APP_NAME:-"The Daily Q - GitHub deploy"}
 
 TENANT_ID=$(az account show --query tenantId -o tsv)
 SUB_ID=$(az account show --query id -o tsv)
@@ -38,24 +38,22 @@ if [[ -z "$DEPLOY_APP_ID" ]]; then
 fi
 DEPLOY_SP_OID=$(az ad sp show --id "$DEPLOY_APP_ID" --query id -o tsv)
 
-for subject in "ref:refs/heads/main" "pull_request"; do
+# GitHub may use the immutable format (repo:owner@id/name@id), so ask it.
+SUB_PREFIX=$(gh api "repos/$GITHUB_REPO/actions/oidc/customization/sub" --jq .sub_claim_prefix 2>/dev/null || true)
+SUB_PREFIX=${SUB_PREFIX:-"repo:$GITHUB_REPO"}
+echo "GitHub OIDC subject prefix: $SUB_PREFIX"
+
+# Jobs that use a GitHub environment get an environment:<name> subject.
+for subject in "environment:production" "environment:preview"; do
   name="gh-${subject//[:\/]/-}"
   az ad app federated-credential create --id "$DEPLOY_APP_ID" --parameters "{
     \"name\": \"$name\", \"issuer\": \"https://token.actions.githubusercontent.com\",
-    \"subject\": \"repo:$GITHUB_REPO:$subject\", \"audiences\": [\"api://AzureADTokenExchange\"]
+    \"subject\": \"$SUB_PREFIX:$subject\", \"audiences\": [\"api://AzureADTokenExchange\"]
   }" -o none 2>/dev/null || echo "Federated credential $name already exists"
 done
 
 az role assignment create --assignee-object-id "$DEPLOY_SP_OID" --assignee-principal-type ServicePrincipal \
   --role Contributor --scope "/subscriptions/$SUB_ID/resourceGroups/$RG" -o none
-
-# 3. Let the deploy identity add/remove PR preview redirect URIs on the sign-in app.
-#    Entra has no wildcard redirect URIs, so each preview host is registered per PR.
-az ad app owner add --id "$AUTH_APP_ID" --owner-object-id "$DEPLOY_SP_OID" 2>/dev/null || true
-GRAPH_APP_ID=00000003-0000-0000-c000-000000000000
-OWNED_BY_ROLE=18a4783c-866b-4cc7-a460-3d5e5662c884 # Application.ReadWrite.OwnedBy
-az ad app permission add --id "$DEPLOY_APP_ID" --api "$GRAPH_APP_ID" --api-permissions "$OWNED_BY_ROLE=Role" 2>/dev/null || true
-az ad app permission admin-consent --id "$DEPLOY_APP_ID"
 
 cat <<OUT
 
@@ -73,5 +71,6 @@ Done. Add these GitHub Actions secrets (Settings > Secrets and variables > Actio
 
 The auth client secret expires in 1 year. Then run the "Infra" workflow, and
 add https://<swaHostname>/.auth/login/aad/callback as a Web redirect URI on
-"$AUTH_APP_NAME" (the workflow prints swaHostname).
+"$AUTH_APP_NAME" (the workflow prints swaHostname). Redirect URIs are managed
+by hand; each PR's job summary shows the preview callback to add.
 OUT

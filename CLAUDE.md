@@ -1,6 +1,6 @@
-# Qualco Wordle
+# The Daily Q
 
-A company Wordle game for Qualco UK staff. Players sign in with their Entra ID (Microsoft) accounts, play one puzzle each weekday, and compete on leaderboards.
+A daily five-letter word game for Qualco UK staff, in the style of Wordle. Players sign in with their Entra ID (Microsoft) accounts, play one puzzle each weekday, and compete on leaderboards.
 
 ## Stack
 - **Frontend**: React + TypeScript + Vite, Tailwind CSS (light and dark mode)
@@ -58,5 +58,6 @@ A company Wordle game for Qualco UK staff. Players sign in with their Entra ID (
 
 ## Notes
 - Serverless SQL auto-pause can add about a minute to the first request after idle. Use a long auto-pause delay or the free-tier offer.
-- Don't use the name "Wordle" or NYT branding in the app.
+- The app's name is **The Daily Q**. Don't use the name "Wordle" or NYT branding in the app. Internal identifiers (repo, `qualco-wordle` packages, `qukwordle-*` Azure resources) keep their names; players don't see them.
+- Sign-in redirect URIs (production and each PR preview) are added and removed by hand on the Entra app. The pipeline only prints them; don't automate it or give the deploy identity rights over the app registration.
 - Owner: James Fraser (Head of Infrastructure), who reviews and deploys. Keep explanations brief.

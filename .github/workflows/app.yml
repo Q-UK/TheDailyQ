@@ -10,7 +10,6 @@ on:
 permissions:
   id-token: write
   contents: read
-  pull-requests: write
 
 concurrency:
   group: app-${{ github.event.pull_request.number || 'main' }}
@@ -24,8 +23,8 @@ jobs:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -33,7 +32,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: site
           path: |
@@ -48,11 +47,10 @@ jobs:
     runs-on: ubuntu-latest
     environment: ${{ github.event_name == 'push' && 'production' || 'preview' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: site
-      - uses: azure/login@v2
+      - uses: azure/login@v3
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -72,8 +70,7 @@ jobs:
           app_location: apps/web/dist
           api_location: .deploy/api
           skip_app_build: true
-          skip_api_build: true
-      - name: Point preview at dev DB and register its sign-in redirect
+      - name: Point preview at dev DB
         if: github.event_name == 'pull_request'
         env:
           PR: ${{ github.event.pull_request.number }}
@@ -86,26 +83,39 @@ jobs:
             "SQL_CONNECTION_STRING=Server=tcp:$fqdn,1433;Database=wordle-dev;User ID=wordleapp;Password=$SQL_APP_PASSWORD;Encrypt=true;TrustServerCertificate=false;Connection Timeout=60;" \
             "AAD_CLIENT_ID=$AUTH_CLIENT_ID" \
             "AAD_CLIENT_SECRET=${{ secrets.AUTH_CLIENT_SECRET }}" -o none
+      # Redirect URIs on the sign-in app are managed by hand, not by this pipeline.
+      - name: Show the sign-in callback to register
+        if: github.event_name == 'pull_request'
+        run: |
           host=$(echo "${{ steps.swa.outputs.static_web_app_url }}" | sed -E 's#https?://##; s#/.*##')
-          ./.github/scripts/redirect-uri.sh add "https://$host/.auth/login/aad/callback"
+          {
+            echo "### Preview sign-in"
+            echo "Add this Web redirect URI to the **The Daily Q** app registration before signing in:"
+            echo '```'
+            echo "https://$host/.auth/login/aad/callback"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=Preview sign-in::Add https://$host/.auth/login/aad/callback as a redirect URI on The Daily Q"
 
   close-preview:
     if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     environment: preview
     steps:
-      - uses: actions/checkout@v4
-      - uses: azure/login@v2
+      - uses: azure/login@v3
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-      - name: Remove preview redirect URI and environment
+      - name: Delete preview environment
         env:
           PR: ${{ github.event.pull_request.number }}
-          AUTH_CLIENT_ID: ${{ secrets.AUTH_CLIENT_ID }}
         run: |
           rg="${{ secrets.AZURE_RESOURCE_GROUP }}"
           host=$(az staticwebapp environment show -n "$SWA_NAME" -g "$rg" --environment-name "$PR" --query hostname -o tsv || true)
-          [[ -n "$host" ]] && ./.github/scripts/redirect-uri.sh remove "https://$host/.auth/login/aad/callback"
           az staticwebapp environment delete -n "$SWA_NAME" -g "$rg" --environment-name "$PR" --yes || true
+          if [[ -n "$host" ]]; then
+            echo "### Preview removed" >> "$GITHUB_STEP_SUMMARY"
+            echo "You can remove \`https://$host/.auth/login/aad/callback\` from The Daily Q app registration." >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=Preview removed::You can remove https://$host/.auth/login/aad/callback from The Daily Q"
+          fi
