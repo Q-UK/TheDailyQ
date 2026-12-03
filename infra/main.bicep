@@ -132,8 +132,8 @@ resource sqlAllowAzure 'Microsoft.Sql/servers/firewallRules@2023-08-01-preview' 
   properties: { startIpAddress: '0.0.0.0', endIpAddress: '0.0.0.0' }
 }
 
-// prod = production site, dev = PR preview sites.
-resource dbs 'Microsoft.Sql/servers/databases@2023-08-01-preview' = [for env in ['prod', 'dev']: {
+// prod = production site, dev = PR preview sites, beta = the testers' site.
+resource dbs 'Microsoft.Sql/servers/databases@2023-08-01-preview' = [for env in ['prod', 'dev', 'beta']: {
   parent: sql
   name: 'wordle-${env}'
   location: location
@@ -184,3 +184,4 @@ output swaName string = swa.name
 output swaHostname string = swa.properties.defaultHostname
 output sqlServerFqdn string = sql.properties.fullyQualifiedDomainName
 output devDatabaseName string = dbs[1].name
+output betaDatabaseName string = dbs[2].name
