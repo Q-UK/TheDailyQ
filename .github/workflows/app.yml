@@ -70,7 +70,6 @@ jobs:
           app_location: apps/web/dist
           api_location: .deploy/api
           skip_app_build: true
-          skip_api_build: true
       - name: Point preview at dev DB
         if: github.event_name == 'pull_request'
         env:
