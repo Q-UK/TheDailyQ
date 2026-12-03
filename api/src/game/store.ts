@@ -1,4 +1,4 @@
-import type { Colour, FinishedGame } from '@qualco-wordle/engine';
+import type { Colour, FinishedGame, LeaderboardRow } from '@qualco-wordle/engine';
 
 export type GameStatus = 'playing' | 'won' | 'lost';
 
@@ -24,6 +24,11 @@ export interface UserInfo {
   displayName: string | null;
 }
 
+/** The name shown on leaderboards: display name, else the start of the email. */
+export function playerName(user: { email: string; displayName: string | null }): string {
+  return user.displayName?.trim() || user.email.split('@')[0] || 'Player';
+}
+
 /** Thrown by addGuess when another request already saved that guess position. */
 export class GuessConflictError extends Error {}
 
@@ -44,4 +49,6 @@ export interface GameStore {
    */
   addGuess(gameId: number, position: number, guess: StoredGuess, status: GameStatus, now: Date): Promise<void>;
   finishedGames(userId: string): Promise<FinishedGame[]>;
+  /** Finished games for puzzles from..to (inclusive), grouped by user and result. */
+  leaderboardRows(from: number, to: number): Promise<LeaderboardRow[]>;
 }

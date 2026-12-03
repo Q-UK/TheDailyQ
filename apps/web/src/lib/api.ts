@@ -1,4 +1,4 @@
-import type { Colour, Stats } from '@qualco-wordle/engine';
+import type { Colour, LeaderboardRange, Stats } from '@qualco-wordle/engine';
 
 export type GameStatus = 'playing' | 'won' | 'lost';
 
@@ -24,6 +24,25 @@ export interface GuessResult {
   answer?: string;
 }
 
+export interface LeaderboardEntry {
+  rank: number;
+  name: string;
+  points: number;
+  played: number;
+  won: number;
+  averageGuesses: number | null;
+  me: boolean;
+}
+
+export interface Leaderboard {
+  range: LeaderboardRange;
+  from: string | null;
+  to: string | null;
+  players: number;
+  entries: LeaderboardEntry[];
+  me: LeaderboardEntry | null;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -46,6 +65,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   today: () => call<Today>('/api/today'),
   stats: () => call<Stats>('/api/stats'),
+  leaderboard: (range: LeaderboardRange) => call<Leaderboard>(`/api/leaderboard?range=${range}&scope=company`),
   guess: (guess: string, hardMode: boolean) =>
     call<GuessResult>('/api/guess', { method: 'POST', body: JSON.stringify({ guess, hardMode }) }),
 };

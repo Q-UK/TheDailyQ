@@ -4,3 +4,4 @@ export * from './scoring';
 export * from './hardMode';
 export * from './points';
 export * from './stats';
+export * from './leaderboard';

@@ -4,7 +4,7 @@ import { ANSWERS } from '../words/answers';
 import { answerFor } from '../lib/answer';
 import type { Principal } from '../lib/principal';
 import { MemoryStore } from './memoryStore';
-import { GameError, getStats, getToday, submitGuess, type GameDeps } from './service';
+import { GameError, getLeaderboard, getStats, getToday, submitGuess, type GameDeps } from './service';
 
 const alice: Principal = { userId: 'alice', userDetails: 'alice@qualco.co.uk', name: 'Alice', roles: ['authenticated'] };
 const bob: Principal = { userId: 'bob', userDetails: 'bob@qualco.co.uk', name: 'Bob', roles: ['authenticated'] };
@@ -164,5 +164,61 @@ describe('stats', () => {
     expect(await getStats(deps, alice)).toMatchObject({ currentPlay: 1 });
     await submitGuess(deps, alice, { guess: 'slate' });
     expect(await getStats(deps, alice)).toMatchObject({ currentPlay: 1, played: 1 }); // unfinished game doesn't count yet
+  });
+});
+
+describe('leaderboard', () => {
+  const carol: Principal = { userId: 'carol', userDetails: 'carol.smith@qualco.co.uk', name: null, roles: ['authenticated'] };
+
+  async function play(deps: GameDeps, user: Principal, words: string[]) {
+    await getToday(deps, user);
+    for (const w of words) await submitGuess(deps, user, { guess: w });
+  }
+
+  it('ranks finished games by points and hides other players’ IDs', async () => {
+    const { deps } = setup();
+    await play(deps, alice, ['slate', 'crane']); // 5
+    await play(deps, bob, ['crane']); // 6
+    await play(deps, carol, ['slate']); // still playing: not on the board
+
+    const board = await getLeaderboard(deps, alice, { range: 'day', scope: null });
+    expect(board).toMatchObject({ range: 'day', scope: 'company', from: '2026-12-14', to: '2026-12-14', players: 2 });
+    expect(board.entries).toEqual([
+      { rank: 1, name: 'Bob', points: 6, played: 1, won: 1, averageGuesses: 1, me: false },
+      { rank: 2, name: 'Alice', points: 5, played: 1, won: 1, averageGuesses: 2, me: true },
+    ]);
+    expect(board.me).toEqual(board.entries[1]);
+    expect(JSON.stringify(board)).not.toMatch(/bob@|"userId"/);
+  });
+
+  it('counts losses as played, and names fall back to the email', async () => {
+    const { deps } = setup();
+    await play(deps, carol, ['slate', 'slate', 'slate', 'slate', 'slate', 'slate']);
+    const board = await getLeaderboard(deps, alice, { range: 'all', scope: 'company' });
+    expect(board.entries).toEqual([{ rank: 1, name: 'carol.smith', points: 0, played: 1, won: 0, averageGuesses: null, me: false }]);
+    expect(board.me).toBeNull();
+  });
+
+  it('week and month include earlier days; day shows only today', async () => {
+    const { deps, store, clock } = setup();
+    store.overrides.set('2026-12-15', 'crane');
+    await play(deps, alice, ['crane']); // Mon: 6
+    clock.now = new Date('2026-12-15T09:00:00Z');
+    await play(deps, alice, ['slate', 'crane']); // Tue: 5
+    expect((await getLeaderboard(deps, alice, { range: 'day', scope: null })).me?.points).toBe(5);
+    expect((await getLeaderboard(deps, alice, { range: 'week', scope: null })).me).toMatchObject({ points: 11, played: 2 });
+    expect((await getLeaderboard(deps, alice, { range: 'month', scope: null })).from).toBe('2026-12-14');
+  });
+
+  it('is empty before launch', async () => {
+    const { deps } = setup(new Date('2026-12-11T12:00:00Z'));
+    expect(await getLeaderboard(deps, alice, { range: 'all', scope: null })).toMatchObject({ from: null, players: 0, entries: [] });
+  });
+
+  it('rejects unknown ranges and department scope (for now)', async () => {
+    const { deps } = setup();
+    await rejects(getLeaderboard(deps, alice, { range: 'year', scope: null }), 400, 'invalid_range');
+    await rejects(getLeaderboard(deps, alice, { range: 'day', scope: 'department' }), 400, 'not_available');
+    await rejects(getLeaderboard(deps, alice, { range: 'day', scope: 'everyone' }), 400, 'invalid_scope');
   });
 });

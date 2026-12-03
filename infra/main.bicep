@@ -28,6 +28,9 @@ param authClientId string
 @secure()
 param authClientSecret string
 
+@description('Email for alerts. Empty means alerts fire with no notification (check the portal).')
+param alertEmail string = ''
+
 @description('Use the Azure SQL free offer (up to 10 free serverless DBs per subscription).')
 param useSqlFreeLimit bool = true
 
@@ -52,6 +55,51 @@ resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
   properties: {
     Application_Type: 'web'
     WorkspaceResourceId: logs.id
+  }
+}
+
+// ---------- Alerts ----------
+// One action group for all alerts. incident.io can be added here later as a webhook.
+resource alertGroup 'Microsoft.Insights/actionGroups@2023-01-01' = {
+  name: '${namePrefix}-alerts'
+  location: 'global'
+  tags: tags
+  properties: {
+    groupShortName: 'DailyQ'
+    enabled: true
+    emailReceivers: empty(alertEmail) ? [] : [
+      { name: 'owner', emailAddress: alertEmail, useCommonAlertSchema: true }
+    ]
+  }
+}
+
+// API server errors (5xx). 4xx are normal (e.g. "not in word list") so they don't count.
+// A log query rather than the requests/failed metric, which also counts 4xx.
+resource apiErrorsAlert 'Microsoft.Insights/scheduledQueryRules@2023-03-15-preview' = {
+  name: '${namePrefix}-api-5xx'
+  location: location
+  tags: tags
+  properties: {
+    displayName: 'The Daily Q: API server errors'
+    description: 'More than 3 API requests returned 5xx in 15 minutes (e.g. database down, missing DAILY_SEED).'
+    severity: 1
+    enabled: true
+    scopes: [appInsights.id]
+    evaluationFrequency: 'PT5M'
+    windowSize: 'PT15M'
+    autoMitigate: true
+    criteria: {
+      allOf: [
+        {
+          query: 'requests | where toint(resultCode) >= 500'
+          timeAggregation: 'Count'
+          operator: 'GreaterThan'
+          threshold: 3
+          failingPeriods: { numberOfEvaluationPeriods: 1, minFailingPeriodsToAlert: 1 }
+        }
+      ]
+    }
+    actions: { actionGroups: [alertGroup.id] }
   }
 }
 

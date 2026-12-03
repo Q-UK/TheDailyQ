@@ -1,5 +1,5 @@
-import type { FinishedGame } from '@qualco-wordle/engine';
-import { GuessConflictError, type GameStatus, type GameStore, type StoredGame, type StoredGuess, type UserInfo } from './store.js';
+import type { FinishedGame, LeaderboardRow } from '@qualco-wordle/engine';
+import { GuessConflictError, playerName, type GameStatus, type GameStore, type StoredGame, type StoredGuess, type UserInfo } from './store.js';
 
 /** In-memory GameStore for tests. Mirrors the database's unique constraints. */
 export class MemoryStore implements GameStore {
@@ -45,5 +45,22 @@ export class MemoryStore implements GameStore {
     return this.games
       .filter((g) => g.userId === userId && g.status !== 'playing')
       .map((g) => ({ puzzleNumber: g.puzzleNumber, won: g.status === 'won', guessCount: g.guesses.length }));
+  }
+  async leaderboardRows(from: number, to: number): Promise<LeaderboardRow[]> {
+    const groups = new Map<string, LeaderboardRow>();
+    for (const g of this.games) {
+      if (g.status === 'playing' || g.puzzleNumber < from || g.puzzleNumber > to) continue;
+      const key = `${g.userId}|${g.status}|${g.guesses.length}`;
+      const row = groups.get(key) ?? {
+        userId: g.userId,
+        name: playerName(this.users.get(g.userId) ?? { email: g.userId, displayName: null }),
+        won: g.status === 'won',
+        guessCount: g.guesses.length,
+        games: 0,
+      };
+      row.games++;
+      groups.set(key, row);
+    }
+    return [...groups.values()];
   }
 }
