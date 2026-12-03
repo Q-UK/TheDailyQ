@@ -23,5 +23,8 @@ export default defineConfig({
     timeout: 180_000,
     stdout: 'ignore',
     stderr: 'pipe',
+    // Freeze the API clock on launch day so tests always have puzzle #1.
+    // (Locally an already-running `npm run dev` is reused; tests read the puzzle number from the API.)
+    env: { TEST_NOW: '2026-12-14T09:00:00Z' },
   },
 });

@@ -13,7 +13,18 @@ export const bob: TestUser = { userId: 'e2e-bob', userDetails: 'bob@qualco.co.uk
  * login form would set. The emulator turns it into the x-ms-client-principal
  * header for the API, exactly as Entra sign-in does in Azure.
  */
-export async function signIn(context: BrowserContext, user: TestUser) {
+let counter = 0;
+
+/** A fresh user, so tests never share games (the in-memory store lives for the whole run). */
+export function newUser(label: string): TestUser {
+  const id = `e2e-${label}-${Date.now()}-${counter++}`;
+  return { userId: id, userDetails: `${id}@qualco.co.uk` };
+}
+
+export async function signIn(context: BrowserContext, user: TestUser, opts: { seenHelp?: boolean } = { seenHelp: true }) {
+  if (opts.seenHelp) {
+    await context.addInitScript(() => localStorage.setItem('dailyq.seenHelp', '1'));
+  }
   const principal = {
     identityProvider: 'aad',
     userId: user.userId,

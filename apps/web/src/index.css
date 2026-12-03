@@ -1,1 +1,74 @@
 @import 'tailwindcss';
+
+/* Dark mode follows a .dark class on <html> (set from the theme preference). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Qualco digital style guide. GothamRounded is licensed, so headings use Nunito. */
+@theme {
+  --font-heading: 'Nunito Variable', 'Gotham Rounded', ui-rounded, system-ui, sans-serif;
+  --font-sans: Arial, Helvetica, sans-serif;
+
+  --color-q-mist: #ebeaed;   /* A */
+  --color-q-grey: #ababab;   /* B */
+  --color-q-slate: #92a1bc;  /* C */
+  --color-q-sky: #41aee0;    /* D */
+  --color-q-blue: #2f5f9a;   /* E, primary */
+  --color-q-blue-dark: #25548f;
+  --color-q-green: #89cca1;  /* F */
+  --color-q-orange: #f68f38; /* G */
+  --color-q-red: #ef423d;    /* H */
+  --color-q-magenta: #ae1f6d;/* I */
+  --color-q-text: #666666;
+  --color-q-ink: #10233a;    /* dark navy for text on light brand colours */
+  --color-q-night: #0f1a2b;  /* dark-mode background */
+  --color-q-night-2: #1a2639;
+  --color-q-absent: #6b778c; /* slate, darkened for white text */
+  --color-q-absent-dark: #2a3446; /* darker than unused keys so eliminated letters recede */
+  --color-q-key-dark: #56657f;
+
+  --animate-pop: pop 100ms ease-out;
+  --animate-shake: shake 450ms ease-in-out;
+  --animate-flip: flip 500ms ease-in-out both;
+  --animate-bounce-tile: bounce-tile 500ms ease-in-out both;
+  --animate-toast: toast 200ms ease-out;
+
+  @keyframes pop {
+    50% { transform: scale(1.1); }
+  }
+  @keyframes shake {
+    10%, 90% { transform: translateX(-2px); }
+    20%, 80% { transform: translateX(4px); }
+    30%, 50%, 70% { transform: translateX(-6px); }
+    40%, 60% { transform: translateX(6px); }
+  }
+  @keyframes flip {
+    0% { transform: rotateX(0); }
+    50% { transform: rotateX(-90deg); }
+    100% { transform: rotateX(0); }
+  }
+  @keyframes bounce-tile {
+    0%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-24px); }
+    60% { transform: translateY(4px); }
+  }
+  @keyframes toast {
+    from { opacity: 0; transform: translateY(-8px); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  @apply bg-white dark:bg-q-night;
+}

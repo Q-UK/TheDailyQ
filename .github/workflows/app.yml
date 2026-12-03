@@ -113,6 +113,7 @@ jobs:
           api_location: .deploy/api
           skip_app_build: true
       # Previews use the dev DB and a non-secret seed, so they can never reveal production answers.
+      # TEST_DAY_OFFSET=auto lets previews be played before launch (refused against the prod DB).
       - name: Configure preview environment
         if: github.event_name == 'pull_request'
         env:
@@ -125,6 +126,7 @@ jobs:
           az staticwebapp appsettings set -n "$SWA_NAME" -g "$rg" --environment-name "$PR" --setting-names \
             "DATABASE_URL=sqlserver://$fqdn:1433;database=wordle-dev;user=wordleapp;password={$SQL_APP_PASSWORD};encrypt=true;trustServerCertificate=false;connectionTimeout=60" \
             "DAILY_SEED=preview-not-secret" \
+            "TEST_DAY_OFFSET=auto" \
             "AAD_CLIENT_ID=$AUTH_CLIENT_ID" \
             "AAD_CLIENT_SECRET=${{ secrets.AUTH_CLIENT_SECRET }}" -o none
       # Redirect URIs on the sign-in app are managed by hand, not by this pipeline.
