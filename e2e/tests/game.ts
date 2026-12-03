@@ -13,6 +13,8 @@ export async function todaysPuzzle(page: Page) {
   const today = (await res.json()) as { puzzleNumber: number | null };
   expect(today.puzzleNumber, 'the local API should have a puzzle today (test clock)').not.toBeNull();
   const n = today.puzzleNumber!;
+  // Wait for the page to show the puzzle too: keys typed before the game loads are ignored.
+  await expect(page.getByRole('heading', { name: new RegExp(`#${n}$`) })).toBeVisible();
   return { number: n, answer: answerFor(n, LOCAL_SEED, ANSWERS) };
 }
 
