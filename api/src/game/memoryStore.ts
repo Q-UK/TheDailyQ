@@ -26,6 +26,9 @@ export class MemoryStore implements GameStore {
     return g ? structuredClone(g) : null;
   }
   async createGame(userId: string, puzzleNumber: number, hardMode: boolean) {
+    // Mirrors the database's foreign keys (Game -> Puzzle, Game -> User).
+    if (!this.puzzles.has(puzzleNumber)) throw new Error(`Foreign key: puzzle ${puzzleNumber} is not saved`);
+    if (!this.users.has(userId)) throw new Error(`Foreign key: user ${userId} is not saved`);
     if (!this.games.some((x) => x.userId === userId && x.puzzleNumber === puzzleNumber)) {
       this.games.push({
         id: this.games.length + 1, userId, puzzleNumber, hardMode,
