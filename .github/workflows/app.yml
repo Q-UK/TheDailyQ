@@ -69,6 +69,12 @@ jobs:
     runs-on: ubuntu-latest
     environment: ${{ github.event_name == 'push' && 'production' || 'preview' }}
     steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
       - uses: actions/download-artifact@v8
         with:
           name: site
@@ -83,6 +89,20 @@ jobs:
           token=$(az staticwebapp secrets list -n "$SWA_NAME" -g "${{ secrets.AZURE_RESOURCE_GROUP }}" --query properties.apiKey -o tsv)
           echo "::add-mask::$token"
           echo "value=$token" >> "$GITHUB_OUTPUT"
+      # Production DB on main, dev DB for PR previews. Runs before the code that needs it.
+      - name: Run database migrations
+        env:
+          DB_NAME: ${{ github.event_name == 'push' && 'wordle-prod' || 'wordle-dev' }}
+          SQL_APP_PASSWORD: ${{ secrets.SQL_APP_PASSWORD }}
+        run: |
+          fqdn=$(az sql server list -g "${{ secrets.AZURE_RESOURCE_GROUP }}" --query '[0].fullyQualifiedDomainName' -o tsv)
+          export DATABASE_URL="sqlserver://$fqdn:1433;database=$DB_NAME;user=wordleapp;password={$SQL_APP_PASSWORD};encrypt=true;trustServerCertificate=false;connectionTimeout=60"
+          # Serverless SQL may be paused; the first attempt can time out while it wakes.
+          for attempt in 1 2 3; do
+            npx prisma migrate deploy && exit 0
+            echo "Migration attempt $attempt failed; retrying in 30s"; sleep 30
+          done
+          exit 1
       - name: Deploy
         id: swa
         uses: Azure/static-web-apps-deploy@v1
@@ -92,7 +112,8 @@ jobs:
           app_location: apps/web/dist
           api_location: .deploy/api
           skip_app_build: true
-      - name: Point preview at dev DB
+      # Previews use the dev DB and a non-secret seed, so they can never reveal production answers.
+      - name: Configure preview environment
         if: github.event_name == 'pull_request'
         env:
           PR: ${{ github.event.pull_request.number }}
@@ -102,7 +123,8 @@ jobs:
           rg="${{ secrets.AZURE_RESOURCE_GROUP }}"
           fqdn=$(az sql server list -g "$rg" --query '[0].fullyQualifiedDomainName' -o tsv)
           az staticwebapp appsettings set -n "$SWA_NAME" -g "$rg" --environment-name "$PR" --setting-names \
-            "SQL_CONNECTION_STRING=Server=tcp:$fqdn,1433;Database=wordle-dev;User ID=wordleapp;Password=$SQL_APP_PASSWORD;Encrypt=true;TrustServerCertificate=false;Connection Timeout=60;" \
+            "DATABASE_URL=sqlserver://$fqdn:1433;database=wordle-dev;user=wordleapp;password={$SQL_APP_PASSWORD};encrypt=true;trustServerCertificate=false;connectionTimeout=60" \
+            "DAILY_SEED=preview-not-secret" \
             "AAD_CLIENT_ID=$AUTH_CLIENT_ID" \
             "AAD_CLIENT_SECRET=${{ secrets.AUTH_CLIENT_SECRET }}" -o none
       # Redirect URIs on the sign-in app are managed by hand, not by this pipeline.

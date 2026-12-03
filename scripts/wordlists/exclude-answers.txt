@@ -1,0 +1,17 @@
+# Harmless words never used as answers (they can still be guessed).
+# Offensive or unsuitable words go in the hashed blocked-*.sha256 files instead.
+# Whitespace-separated; '#' starts a comment.
+
+# Informal contractions and slang
+gonna wanna kinda sorta dunno gimme lemme youse homie aftie
+# Archaic
+saith curst blest
+# US spellings or US-specific
+karat phony burro bayou butte fetus fetal
+# Obscure, technical, odd inflections or proper-noun-like
+haler halon octal infix filet fiche datum pease flied shoed treed tubed
+piked lamed lamer liker rager duded awing ruing sunup letup pilly lilly
+maria peter roman texas harry kylie bundy garbo bonze bible
+# Australian/NZ slang (should already be excluded by region)
+enzed shonk biffo goodo pokie nulla razoo yabby yakka chook sooky skite
+smoko galah kanga doona dunny cooee bonza bogan bluey

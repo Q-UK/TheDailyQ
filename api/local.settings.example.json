@@ -2,6 +2,8 @@
   "IsEncrypted": false,
   "Values": {
     "FUNCTIONS_WORKER_RUNTIME": "node",
-    "AzureWebJobsFeatureFlags": "EnableWorkerIndexing"
+    "AzureWebJobsFeatureFlags": "EnableWorkerIndexing",
+    "DAILY_SEED": "local-dev-seed",
+    "DATABASE_URL": "sqlserver://localhost:1433;database=dailyq;user=sa;password={ChangeMe-123};encrypt=true;trustServerCertificate=true"
   }
 }

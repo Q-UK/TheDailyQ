@@ -10,6 +10,8 @@ npm test           # Vitest unit tests
 npm run e2e        # Playwright end-to-end tests (starts the local stack itself)
 ```
 
+The game endpoints (`/api/today`, `/api/guess`, `/api/stats`) need a SQL Server at the `DATABASE_URL` in `api/local.settings.example.json`; sign-in and `/api/me` work without one.
+
 First time on Linux/WSL, Playwright's browser needs system libraries:
 ```bash
 npx playwright install chromium

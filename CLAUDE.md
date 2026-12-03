@@ -26,12 +26,15 @@ A daily five-letter word game for Qualco UK staff, in the style of Wordle. Playe
 ## Game rules
 - 5-letter words, 6 guesses, green/yellow/grey feedback, optional hard mode.
 - **UK spelling only**, for both the answers list and the allowed-guesses list. Use our own word lists, not NYT's.
-- **Weekdays only.** Puzzle number = weekdays since the launch date. The puzzle rolls over at midnight Europe/London, Monday to Friday. Weekends don't break streaks.
+- **Puzzle days = weekdays that aren't England & Wales bank holidays.** Puzzle #1 is **Monday 14 December 2026** (launch day); the number counts puzzle days since then. The puzzle rolls over at midnight Europe/London. Weekends and bank holidays don't break streaks. Bank holidays are a hard-coded list in the engine (no I/O); a test fails when it is about to run out.
 - Daily word = answers list shuffled once with a secret seed, indexed by puzzle number. An admin table can override the word for a given date.
+- The repo is public, so the word lists are public. The answers list stays a normal size (~2,000 common words); secrecy comes from the seed, not the list.
+- The seed is set by hand as the `DAILY_SEED` app setting on the Static Web App (never in GitHub or Bicep). Previews use a separate, non-secret dev seed. Bicep must merge app settings, not replace them, so it doesn't wipe the seed.
 - Scoring handles repeated letters in two passes: first mark exact matches and count the leftover answer letters, then mark yellows only while unmatched copies remain.
 
 ## Competition
-- Points per day: 6 for solving in 1 guess down to 1 for 6; 0 for a loss or a missed weekday (assumed, not yet confirmed).
+- Points per day: 6 for solving in 1 guess down to 1 for 6; 0 for a loss or a missed puzzle day.
+- Streaks: **play streak** (consecutive puzzle days played, win or lose) and **win streak** (consecutive puzzle days won). Missing a puzzle day resets both; a loss resets only the win streak.
 - Leaderboards: day, week, month, all-time.
 - Department leagues: **average points per player**, counting only players who played. Department comes from Graph `/me?$select=department`, refreshed at sign-in.
 - Achievements/badges (e.g. streaks, solved in 2) and a monthly winner kept in a winners table.
@@ -50,13 +53,19 @@ A daily five-letter word game for Qualco UK staff, in the style of Wordle. Playe
 - `GET /api/leaderboard?range=day|week|month|all&scope=company|department`
 
 ## Build phases
-1. **Foundation**: repo scaffold, Bicep, Entra app registration, Static Web App, sign-in, CI ← **start here**
-2. **Game engine**: word lists, weekday schedule, scoring, hard mode, guess API, tests
-3. **UI**: grid, keyboard, animations, stats, share grid
-4. **Competition**: leaderboards, department leagues, badges, monthly winner
-5. **Polish and launch (January 2027)**: e2e tests, monitoring; Teams tab afterwards (likely needs MSAL for silent SSO)
+Launch moved to **Monday 14 December 2026**, so scope is split:
+
+1. **Foundation**: done.
+2. **Game engine**: word lists, puzzle calendar, scoring, hard mode, points, streaks, guess API, tests ← **current**
+3. **UI**: grid, keyboard, animations, stats (incl. streaks), share grid
+4. **Launch (14 Dec)**: company leaderboards (day/week/month/all), basic App Insights alert, e2e for the main game flow
+5. **After launch (January 2027)**: department leagues, badges, monthly winner, colleagues' grids, Grafana/incident.io, Teams tab (likely needs MSAL for silent SSO)
 
 ## Notes
+- **Word lists** are generated into `api/src/words` by `scripts/wordlists` (SCOWL, British -ise). Edit the exclude files and rebuild; never hand-edit the generated files. The web app must never import them.
+- **Game logic** lives in `api/src/game/service.ts` against the `GameStore` interface: `PrismaStore` in Azure, `MemoryStore` in tests. Stored puzzle answers (`Puzzle` table) win over the seed, so history never changes.
+- **API settings**: `DATABASE_URL` (`sqlserver://host:1433;database=…;user=…;password={…};encrypt=true`) and `DAILY_SEED`. The Prisma client is generated into `api/src/generated` on `npm install` (gitignored).
+- **Migrations** live in `prisma/migrations` and are applied by the App workflow before each deploy (prod DB on main, dev DB on PRs). Create new ones with `prisma migrate diff`, or `prisma migrate dev` against a local SQL Server.
 - Serverless SQL auto-pause can add about a minute to the first request after idle. Use a long auto-pause delay or the free-tier offer.
 - The app's name is **The Daily Q**. Don't use the name "Wordle" or NYT branding in the app. Internal identifiers (repo, `qualco-wordle` packages, `qukwordle-*` Azure resources) keep their names; players don't see them.
 - Sign-in redirect URIs (production and each PR preview) are added and removed by hand on the Entra app. The pipeline only prints them; don't automate it or give the deploy identity rights over the app registration.

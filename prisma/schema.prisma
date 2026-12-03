@@ -1,0 +1,72 @@
+// The Daily Q database (Azure SQL). SQL Server has no enums or JSON in Prisma,
+// so status is a string and guesses live in their own table.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../api/src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlserver"
+}
+
+/// A player. id is the Entra object ID (oid) from the SWA client principal.
+model User {
+  id          String   @id @db.NVarChar(64)
+  email       String   @db.NVarChar(320)
+  displayName String?  @db.NVarChar(200)
+  department  String?  @db.NVarChar(200)
+  hardMode    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+  games       Game[]
+}
+
+/// One row per puzzle, written the first time it is played. Storing the
+/// answer keeps history stable if the word list or seed ever changes.
+model Puzzle {
+  number    Int      @id
+  date      DateTime @unique @db.Date
+  answer    String   @db.Char(5)
+  createdAt DateTime @default(now())
+  games     Game[]
+}
+
+/// Admin override of the answer for a given date (set before the puzzle is first played).
+model AnswerOverride {
+  date      DateTime @id @db.Date
+  answer    String   @db.Char(5)
+  createdBy String   @db.NVarChar(320)
+  createdAt DateTime @default(now())
+}
+
+/// A user's game for one puzzle. Exactly one per (user, puzzle).
+model Game {
+  id           Int       @id @default(autoincrement())
+  userId       String    @db.NVarChar(64)
+  puzzleNumber Int
+  hardMode     Boolean
+  /// 'playing' | 'won' | 'lost'
+  status       String    @default("playing") @db.VarChar(10)
+  guessCount   Int       @default(0)
+  startedAt    DateTime  @default(now())
+  finishedAt   DateTime?
+  user         User      @relation(fields: [userId], references: [id])
+  puzzle       Puzzle    @relation(fields: [puzzleNumber], references: [number])
+  guesses      Guess[]
+
+  @@unique([userId, puzzleNumber])
+  @@index([puzzleNumber, status])
+}
+
+/// One guess. colours is 5 chars: c = correct, p = present, a = absent.
+model Guess {
+  gameId    Int
+  position  Int
+  word      String   @db.Char(5)
+  colours   String   @db.Char(5)
+  createdAt DateTime @default(now())
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@id([gameId, position])
+}

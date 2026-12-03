@@ -19,12 +19,15 @@
     "dev:api": "cp api/local.settings.example.json .deploy/api/local.settings.json && cd .deploy/api && func start --port 7071",
     "dev:web": "npm run dev -w apps/web -- --port 5173 --strictPort",
     "dev:swa": "node scripts/local-swa-config.mjs && swa start qualco-wordle",
-    "e2e": "playwright test -c e2e/playwright.config.ts"
+    "e2e": "playwright test -c e2e/playwright.config.ts",
+    "postinstall": "prisma generate",
+    "db:migrate": "prisma migrate deploy"
   },
   "devDependencies": {
     "@azure/static-web-apps-cli": "^2.1.0",
     "azure-functions-core-tools": "^4.17.0",
     "concurrently": "^10.0.7",
+    "prisma": "^7.10.1",
     "typescript": "^5.6.0",
     "vitest": "^5.1.2"
   }

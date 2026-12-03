@@ -12,3 +12,5 @@ test-results/
 .DS_Store
 e2e/test-results/
 e2e/playwright-report/
+api/src/generated/
+__pycache__/

@@ -115,19 +115,21 @@ resource swa 'Microsoft.Web/staticSites@2024-04-01' = {
   }
 }
 
-func connString(server string, db string, user string, pw string) string =>
-  'Server=tcp:${server},1433;Database=${db};User ID=${user};Password=${pw};Encrypt=true;TrustServerCertificate=false;Connection Timeout=60;'
+// Prisma/mssql connection string. The password is wrapped in {} so ; and = are safe.
+func databaseUrl(server string, db string, user string, pw string) string =>
+  'sqlserver://${server}:1433;database=${db};user=${user};password={${pw}};encrypt=true;trustServerCertificate=false;connectionTimeout=60'
 
-// Production settings. Preview environments get the dev DB string from the PR workflow.
+// Production settings, merged into what's already there so settings added by
+// hand (DAILY_SEED) survive. Preview environments get theirs from the PR workflow.
 resource swaSettings 'Microsoft.Web/staticSites/config@2024-04-01' = {
   parent: swa
   name: 'appsettings'
-  properties: {
+  properties: union(swa.listAppSettings().properties, {
     AAD_CLIENT_ID: authClientId
     AAD_CLIENT_SECRET: authClientSecret
     APPLICATIONINSIGHTS_CONNECTION_STRING: appInsights.properties.ConnectionString
-    SQL_CONNECTION_STRING: connString(sql.properties.fullyQualifiedDomainName, dbs[0].name, sqlAppLogin, sqlAppPassword)
-  }
+    DATABASE_URL: databaseUrl(sql.properties.fullyQualifiedDomainName, dbs[0].name, sqlAppLogin, sqlAppPassword)
+  })
 }
 
 output swaName string = swa.name

@@ -1,3 +1,6 @@
-// Pure game logic (scoring, hard mode, weekday schedule). No I/O.
-// Implemented in phase 2.
-export {};
+// Pure game logic. No I/O: the API and UI both import from here.
+export * from './calendar';
+export * from './scoring';
+export * from './hardMode';
+export * from './points';
+export * from './stats';
