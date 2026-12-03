@@ -5,19 +5,21 @@
   "workspaces": [
     "apps/web",
     "api",
-    "packages/engine"
+    "packages/engine",
+    "e2e"
   ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "build": "npm run build --workspaces",
-    "typecheck": "npm run typecheck --workspaces",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "vitest run",
     "dev": "npm run build -w api && concurrently -k -n api,web,swa -c blue,green,magenta \"npm:dev:api\" \"npm:dev:web\" \"npm:dev:swa\"",
     "dev:api": "cp api/local.settings.example.json .deploy/api/local.settings.json && cd .deploy/api && func start --port 7071",
     "dev:web": "npm run dev -w apps/web -- --port 5173 --strictPort",
-    "dev:swa": "node scripts/local-swa-config.mjs && swa start qualco-wordle"
+    "dev:swa": "node scripts/local-swa-config.mjs && swa start qualco-wordle",
+    "e2e": "playwright test -c e2e/playwright.config.ts"
   },
   "devDependencies": {
     "@azure/static-web-apps-cli": "^2.1.0",

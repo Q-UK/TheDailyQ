@@ -6,7 +6,14 @@ Daily five-letter word game for Qualco UK. See `CLAUDE.md` for rules and design.
 ```bash
 npm install
 npm run dev        # http://localhost:4280 — web, API and mock sign-in (API changes need a restart)
-npm test
+npm test           # Vitest unit tests
+npm run e2e        # Playwright end-to-end tests (starts the local stack itself)
+```
+
+First time on Linux/WSL, Playwright's browser needs system libraries:
+```bash
+npx playwright install chromium
+sudo npx playwright install-deps chromium
 ```
 
 ## First-time Azure setup
