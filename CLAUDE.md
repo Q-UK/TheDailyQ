@@ -10,7 +10,7 @@ A daily five-letter word game for Qualco UK staff, in the style of Wordle. Playe
 - **Infra**: Bicep in `/infra`, deployed by GitHub Actions
 - **Environments**: production + per-PR SWA preview sites (previews use a separate dev database)
 - **Monitoring**: Application Insights, shown in Grafana; alerts via incident.io
-- **Tests**: Vitest (engine, API, leaderboard logic) + Playwright end-to-end, run on every PR
+- **Tests**: Vitest (engine, API, leaderboard logic) + Playwright end-to-end, run on every PR. E2E runs against the local stack (SWA emulator); tests sign in with the `signIn` helper in `e2e/tests/auth.ts`, which sets the emulator's auth cookie. Real Entra sign-in is not covered by e2e
 
 ## Repo layout
 ```
