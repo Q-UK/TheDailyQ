@@ -3,6 +3,7 @@ import type { ClientPrincipal } from './auth';
 import { Board } from './components/Board';
 import { Header } from './components/Header';
 import { HelpModal } from './components/HelpModal';
+import { LeaderboardModal } from './components/LeaderboardModal';
 import { Keyboard } from './components/Keyboard';
 import { Button } from './components/Modal';
 import { NoPuzzle } from './components/NoPuzzle';
@@ -12,7 +13,7 @@ import { Toasts, useToasts } from './components/Toasts';
 import { usePrefs } from './lib/prefs';
 import { useGame } from './lib/useGame';
 
-type Panel = 'help' | 'stats' | 'settings' | null;
+type Panel = 'help' | 'stats' | 'leaderboard' | 'settings' | null;
 const SEEN_HELP = 'dailyq.seenHelp';
 
 export function Game({ principal }: { principal: ClientPrincipal }) {
@@ -60,6 +61,7 @@ export function Game({ principal }: { principal: ClientPrincipal }) {
         puzzleNumber={t?.puzzleNumber ?? null}
         onHelp={() => setPanel('help')}
         onStats={() => setPanel('stats')}
+        onLeaderboard={() => setPanel('leaderboard')}
         onSettings={() => setPanel('settings')}
       />
       <Toasts toasts={toasts} />
@@ -91,8 +93,9 @@ export function Game({ principal }: { principal: ClientPrincipal }) {
 
       {panel === 'help' && <HelpModal highContrast={prefs.highContrast} onClose={() => setPanel(null)} />}
       {panel === 'stats' && t && (
-        <StatsModal today={t} game={g.game} highContrast={prefs.highContrast} dark={dark} toast={show} onClose={() => setPanel(null)} />
+        <StatsModal today={t} game={g.game} highContrast={prefs.highContrast} dark={dark} toast={show} onLeaderboard={() => setPanel('leaderboard')} onClose={() => setPanel(null)} />
       )}
+      {panel === 'leaderboard' && <LeaderboardModal onClose={() => setPanel(null)} />}
       {panel === 'settings' && (
         <SettingsModal
           prefs={prefs}

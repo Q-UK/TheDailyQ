@@ -12,6 +12,7 @@ interface Props {
   highContrast: boolean;
   dark: boolean;
   toast: (t: string, ms?: number) => void;
+  onLeaderboard: () => void;
   onClose: () => void;
 }
 
@@ -24,7 +25,7 @@ function Figure({ value, label }: { value: number | string; label: string }) {
   );
 }
 
-export function StatsModal({ today, game, highContrast, dark, toast, onClose }: Props) {
+export function StatsModal({ today, game, highContrast, dark, toast, onLeaderboard, onClose }: Props) {
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState(false);
   const [now, setNow] = useState(Date.now());
@@ -129,6 +130,13 @@ export function StatsModal({ today, game, highContrast, dark, toast, onClose }: 
           </Button>
         </div>
       )}
+      <button
+        type="button"
+        onClick={onLeaderboard}
+        className="mt-4 w-full rounded-md border-2 border-q-blue py-2 font-sans font-bold text-q-blue hover:bg-q-mist dark:border-white dark:text-white dark:hover:bg-q-night"
+      >
+        See the leaderboard
+      </button>
     </Modal>
   );
 }

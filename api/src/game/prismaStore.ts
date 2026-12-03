@@ -1,7 +1,7 @@
-import type { FinishedGame } from '@qualco-wordle/engine';
+import type { FinishedGame, LeaderboardRow } from '@qualco-wordle/engine';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { decodeColours, encodeColours } from './colours.js';
-import { GuessConflictError, type GameStatus, type GameStore, type StoredGame, type StoredGuess, type UserInfo } from './store.js';
+import { GuessConflictError, playerName, type GameStatus, type GameStore, type StoredGame, type StoredGuess, type UserInfo } from './store.js';
 
 const isUniqueViolation = (e: unknown) => (e as { code?: string } | null)?.code === 'P2002';
 const asDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
@@ -86,5 +86,25 @@ export class PrismaStore implements GameStore {
       select: { puzzleNumber: true, status: true, guessCount: true },
     });
     return games.map((g) => ({ puzzleNumber: g.puzzleNumber, won: g.status === 'won', guessCount: g.guessCount }));
+  }
+
+  async leaderboardRows(from: number, to: number): Promise<LeaderboardRow[]> {
+    // At most 7 groups per player (won in 1..6, lost), so this stays small even for all-time.
+    const [groups, users] = await Promise.all([
+      this.db.game.groupBy({
+        by: ['userId', 'status', 'guessCount'],
+        where: { puzzleNumber: { gte: from, lte: to }, status: { in: ['won', 'lost'] } },
+        _count: { _all: true },
+      }),
+      this.db.user.findMany({ select: { id: true, email: true, displayName: true } }),
+    ]);
+    const names = new Map(users.map((u) => [u.id, playerName(u)]));
+    return groups.map((g) => ({
+      userId: g.userId,
+      name: names.get(g.userId) ?? 'Player',
+      won: g.status === 'won',
+      guessCount: g.guessCount,
+      games: g._count._all,
+    }));
   }
 }

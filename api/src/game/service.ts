@@ -1,13 +1,17 @@
 import {
   MAX_GUESSES,
   WORD_LENGTH,
+  LEADERBOARD_RANGES,
   hardModeViolation,
   isWin,
+  leaderboardPuzzles,
   puzzleDate,
   score,
+  rankLeaderboard,
   stats,
   today,
   type Colour,
+  type LeaderboardRange,
   type Stats,
 } from '@qualco-wordle/engine';
 import { answerFor } from '../lib/answer.js';
@@ -144,4 +148,61 @@ export async function getStats(deps: GameDeps, user: Principal): Promise<Stats> 
   const t = today(deps.now());
   const games = await deps.store.finishedGames(user.userId);
   return stats(games, t.latestPuzzleNumber, t.puzzleNumber !== null);
+}
+
+export interface LeaderboardEntryView {
+  rank: number;
+  name: string;
+  points: number;
+  played: number;
+  won: number;
+  averageGuesses: number | null;
+  /** True for the signed-in user. */
+  me: boolean;
+}
+
+export interface LeaderboardView {
+  range: LeaderboardRange;
+  scope: 'company';
+  /** Dates of the first and last puzzles covered, or null if none yet. */
+  from: string | null;
+  to: string | null;
+  players: number;
+  /** The top LEADERBOARD_SIZE players. */
+  entries: LeaderboardEntryView[];
+  /** The signed-in user's entry, even if outside the top; null if they haven't played. */
+  me: LeaderboardEntryView | null;
+}
+
+export const LEADERBOARD_SIZE = 50;
+
+export async function getLeaderboard(
+  deps: GameDeps,
+  user: Principal,
+  query: { range: string | null; scope: string | null },
+): Promise<LeaderboardView> {
+  const range = (query.range ?? 'day') as LeaderboardRange;
+  if (!LEADERBOARD_RANGES.includes(range)) {
+    throw new GameError(400, 'invalid_range', `range must be one of ${LEADERBOARD_RANGES.join(', ')}`);
+  }
+  const scope = query.scope ?? 'company';
+  if (scope === 'department') {
+    throw new GameError(400, 'not_available', 'Department leagues are coming in January');
+  }
+  if (scope !== 'company') throw new GameError(400, 'invalid_scope', 'scope must be company');
+
+  const puzzles = leaderboardPuzzles(range, deps.now());
+  const ranked = puzzles ? rankLeaderboard(await deps.store.leaderboardRows(puzzles.from, puzzles.to)) : [];
+  // Other players' IDs are not sent to the client.
+  const toView = ({ userId, ...e }: (typeof ranked)[number]): LeaderboardEntryView => ({ ...e, me: userId === user.userId });
+  const mine = ranked.find((e) => e.userId === user.userId);
+  return {
+    range,
+    scope: 'company',
+    from: puzzles && puzzleDate(puzzles.from),
+    to: puzzles && puzzleDate(puzzles.to),
+    players: ranked.length,
+    entries: ranked.slice(0, LEADERBOARD_SIZE).map(toView),
+    me: mine ? toView(mine) : null,
+  };
 }
