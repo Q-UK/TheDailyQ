@@ -1,4 +1,4 @@
-# Qualco Word Game
+# The Daily Q
 
 Daily five-letter word game for Qualco UK. See `CLAUDE.md` for rules and design.
 
@@ -10,7 +10,7 @@ npm test
 ```
 
 ## First-time Azure setup
-1. `RG=rg-qualco-wordle GITHUB_REPO=qukjfraser/QualcoWordle ./infra/scripts/bootstrap.sh`
+1. `RG=rg-qualco-wordle GITHUB_REPO=Q-UK/TheDailyQ ./infra/scripts/bootstrap.sh`
 2. Add the GitHub secrets it prints, and create `production` and `preview` environments in the repo.
 3. Run the **Infra** workflow, then add `https://<swaHostname>/.auth/login/aad/callback` as a redirect URI on the sign-in app.
-4. Push to `main`; the **App** workflow builds, tests and deploys. PRs get preview sites on the dev database.
+4. Push to `main`; the **App** workflow builds, tests and deploys. PRs get preview sites on the dev database. Each PR's job summary shows the callback URL to add to the sign-in app before you can sign in to that preview.

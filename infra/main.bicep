@@ -1,4 +1,4 @@
-// Qualco Word Game: all Azure resources, deployed to one resource group.
+// The Daily Q: all Azure resources, deployed to one resource group.
 targetScope = 'resourceGroup'
 
 @description('Short prefix for resource names.')
