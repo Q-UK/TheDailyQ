@@ -115,6 +115,9 @@ export async function submitGuess(
   }
 
   await deps.store.touchUser(userInfo(user));
+  // Fixes the answer (and saves the Puzzle row) before the game is created: Game has a
+  // foreign key to Puzzle. The answer is only sent to the client once the game is over.
+  const answer = await answerForPuzzle(deps, t.puzzleNumber);
   const game =
     (await deps.store.getGame(user.userId, t.puzzleNumber)) ??
     (await deps.store.createGame(user.userId, t.puzzleNumber, input.hardMode === true));
@@ -127,7 +130,6 @@ export async function submitGuess(
     if (problem) throw new GameError(422, 'hard_mode', problem);
   }
 
-  const answer = await answerForPuzzle(deps, t.puzzleNumber);
   const colours = score(word, answer);
   const position = game.guesses.length + 1;
   const status: GameStatus = isWin(colours) ? 'won' : position >= MAX_GUESSES ? 'lost' : 'playing';
