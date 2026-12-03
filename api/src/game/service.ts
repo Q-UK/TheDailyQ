@@ -1,0 +1,138 @@
+import {
+  MAX_GUESSES,
+  WORD_LENGTH,
+  hardModeViolation,
+  isWin,
+  puzzleDate,
+  score,
+  stats,
+  today,
+  type Colour,
+  type Stats,
+} from '@qualco-wordle/engine';
+import { answerFor } from '../lib/answer.js';
+import type { Principal } from '../lib/principal.js';
+import { GuessConflictError, type GameStatus, type GameStore, type StoredGame } from './store.js';
+
+export class GameError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export interface GameDeps {
+  store: GameStore;
+  seed: string;
+  answers: readonly string[];
+  allowedGuesses: ReadonlySet<string>;
+  now: () => Date;
+}
+
+export interface GameView {
+  status: GameStatus;
+  hardMode: boolean;
+  guesses: { word: string; colours: Colour[] }[];
+  /** Only present once the game is won or lost. */
+  answer?: string;
+}
+
+export interface TodayView {
+  date: string;
+  puzzleNumber: number | null;
+  nextPuzzleDate: string;
+  game: GameView | null;
+}
+
+const userInfo = (p: Principal) => ({ id: p.userId, email: p.userDetails, displayName: p.name });
+
+async function answerForPuzzle(deps: GameDeps, puzzleNumber: number): Promise<string> {
+  const stored = await deps.store.getPuzzleAnswer(puzzleNumber);
+  if (stored) return stored;
+  const date = puzzleDate(puzzleNumber);
+  const answer = (await deps.store.getOverride(date)) ?? answerFor(puzzleNumber, deps.seed, deps.answers);
+  return deps.store.savePuzzleAnswer(puzzleNumber, date, answer);
+}
+
+async function view(deps: GameDeps, game: StoredGame | null): Promise<GameView | null> {
+  if (!game) return null;
+  const v: GameView = {
+    status: game.status,
+    hardMode: game.hardMode,
+    guesses: game.guesses.map((g) => ({ word: g.word, colours: g.colours })),
+  };
+  // Security rule: the answer is only ever sent once the game is over.
+  if (game.status !== 'playing') v.answer = await answerForPuzzle(deps, game.puzzleNumber);
+  return v;
+}
+
+export async function getToday(deps: GameDeps, user: Principal): Promise<TodayView> {
+  await deps.store.touchUser(userInfo(user));
+  const t = today(deps.now());
+  const game = t.puzzleNumber === null ? null : await deps.store.getGame(user.userId, t.puzzleNumber);
+  return { date: t.date, puzzleNumber: t.puzzleNumber, nextPuzzleDate: t.nextPuzzleDate, game: await view(deps, game) };
+}
+
+export interface GuessResult {
+  colours: Colour[];
+  status: GameStatus;
+  guessCount: number;
+  answer?: string;
+}
+
+export async function submitGuess(
+  deps: GameDeps,
+  user: Principal,
+  input: { guess: unknown; hardMode?: unknown },
+): Promise<GuessResult> {
+  const word = typeof input.guess === 'string' ? input.guess.trim().toLowerCase() : '';
+  if (!new RegExp(`^[a-z]{${WORD_LENGTH}}$`).test(word)) {
+    throw new GameError(400, 'invalid_guess', `Guesses must be ${WORD_LENGTH} letters`);
+  }
+
+  const t = today(deps.now());
+  if (t.puzzleNumber === null) {
+    throw new GameError(409, 'no_puzzle_today', `There's no puzzle today. The next one is on ${t.nextPuzzleDate}`);
+  }
+  if (!deps.allowedGuesses.has(word)) {
+    throw new GameError(422, 'not_a_word', 'Not in word list');
+  }
+
+  await deps.store.touchUser(userInfo(user));
+  const game =
+    (await deps.store.getGame(user.userId, t.puzzleNumber)) ??
+    (await deps.store.createGame(user.userId, t.puzzleNumber, input.hardMode === true));
+
+  if (game.status !== 'playing') {
+    throw new GameError(409, 'game_over', "You've already finished today's puzzle");
+  }
+  if (game.hardMode) {
+    const problem = hardModeViolation(game.guesses.map((g) => ({ guess: g.word, colours: g.colours })), word);
+    if (problem) throw new GameError(422, 'hard_mode', problem);
+  }
+
+  const answer = await answerForPuzzle(deps, t.puzzleNumber);
+  const colours = score(word, answer);
+  const position = game.guesses.length + 1;
+  const status: GameStatus = isWin(colours) ? 'won' : position >= MAX_GUESSES ? 'lost' : 'playing';
+
+  try {
+    await deps.store.addGuess(game.id, position, { word, colours }, status, deps.now());
+  } catch (e) {
+    if (e instanceof GuessConflictError) {
+      throw new GameError(409, 'conflict', 'Another guess was saved at the same time. Refresh and try again');
+    }
+    throw e;
+  }
+
+  return { colours, status, guessCount: position, ...(status !== 'playing' && { answer }) };
+}
+
+export async function getStats(deps: GameDeps, user: Principal): Promise<Stats> {
+  const t = today(deps.now());
+  const games = await deps.store.finishedGames(user.userId);
+  return stats(games, t.latestPuzzleNumber, t.puzzleNumber !== null);
+}
