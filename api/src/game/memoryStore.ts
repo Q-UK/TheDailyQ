@@ -174,6 +174,11 @@ export class MemoryStore implements GameStore {
     const e = email?.toLowerCase();
     return [...this.users.values()].find((u) => e && u.email.toLowerCase() === e)?.id ?? null;
   }
+  async newcomerConversations() {
+    const out: TeamsConversationRef[] = [];
+    for (const ref of this.teams.values()) if (!(await this.findUserForTeams(ref.aadObjectId, ref.email))) out.push({ ...ref });
+    return out;
+  }
   async reminderRecipients(puzzleNumber: number, activeSince: Date): Promise<ReminderRecipient[]> {
     const out: ReminderRecipient[] = [];
     for (const ref of this.teams.values()) {

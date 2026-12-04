@@ -4,7 +4,7 @@ import { ANSWERS } from '../words/answers';
 import { answerFor } from '../lib/answer';
 import type { Principal } from '../lib/principal';
 import { MemoryStore } from './memoryStore';
-import { GameError, getLeaderboard, getStats, getToday, submitGuess, type GameDeps } from './service';
+import { GameError, getLeaderboard, getRecap, getStats, getToday, submitGuess, type GameDeps } from './service';
 
 const alice: Principal = { userId: 'alice', userDetails: 'alice@qualco.co.uk', name: 'Alice', roles: ['authenticated'] };
 const bob: Principal = { userId: 'bob', userDetails: 'bob@qualco.co.uk', name: 'Bob', roles: ['authenticated'] };
@@ -220,5 +220,24 @@ describe('leaderboard', () => {
     await rejects(getLeaderboard(deps, alice, { range: 'year', scope: null }), 400, 'invalid_range');
     await rejects(getLeaderboard(deps, alice, { range: 'day', scope: 'department' }), 400, 'not_available');
     await rejects(getLeaderboard(deps, alice, { range: 'day', scope: 'everyone' }), 400, 'invalid_scope');
+  });
+});
+
+describe('day recap', () => {
+  const carol: Principal = { userId: 'carol', userDetails: 'carol.smith@qualco.co.uk', name: null, roles: ['authenticated'] };
+  async function play(deps: GameDeps, user: Principal, words: string[]) {
+    await getToday(deps, user);
+    for (const w of words) await submitGuess(deps, user, { guess: w });
+  }
+
+  it('is only available after you finish, and has counts but no names or answer', async () => {
+    const { deps } = setup();
+    await play(deps, carol, ['crane']);
+    await getToday(deps, alice);
+    await expect(getRecap(deps, alice)).rejects.toMatchObject({ code: 'not_finished' });
+    await play(deps, alice, ['slate', 'crane']);
+    const r = await getRecap(deps, alice);
+    expect(r).toMatchObject({ finished: 2, solved: 2, averageGuesses: 1.5, beatPercent: 0, sameResult: 0 });
+    expect(JSON.stringify(r)).not.toMatch(/crane|carol/i);
   });
 });

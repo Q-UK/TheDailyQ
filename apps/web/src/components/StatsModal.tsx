@@ -1,8 +1,9 @@
-import { MAX_GUESSES, points, type Stats } from '@qualco-wordle/engine';
+import { MAX_GUESSES, points, type DayRecap, type Stats } from '@qualco-wordle/engine';
 import { useEffect, useState } from 'react';
 import { api, type GameView, type Today } from '../lib/api';
 import { countdown, londonMidnight, relativeDay } from '../lib/dates';
 import { shareText } from '../lib/share';
+import { DayRecapPanel } from './DayRecapPanel';
 import { ShareIcon } from './icons';
 import { Button, Modal } from './Modal';
 
@@ -31,9 +32,12 @@ export function StatsModal({ today, game, highContrast, dark, toast, onLeaderboa
   const [now, setNow] = useState(Date.now());
   const finished = game && game.status !== 'playing';
 
+  const [recap, setRecap] = useState<DayRecap | null>(null);
   useEffect(() => {
     api.stats().then(setStats, () => setError(true));
-  }, [game?.status]);
+    // The company's result for today is only available once you've finished.
+    if (finished) api.recap().then(setRecap, () => setRecap(null));
+  }, [game?.status, finished]);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(t);
@@ -68,6 +72,12 @@ export function StatsModal({ today, game, highContrast, dark, toast, onLeaderboa
             <Figure value={stats.totalPoints} label="Points" />
             <Figure value={finished ? `+${points({ won: game.status === 'won', guessCount: game.guesses.length })}` : '–'} label="Today" />
           </div>
+
+          {finished && recap && (
+            <div className="mt-5">
+              <DayRecapPanel recap={recap} game={game} highContrast={highContrast} />
+            </div>
+          )}
 
           <h3 className="mt-6 mb-2 font-heading font-bold text-q-blue dark:text-white">Streaks</h3>
           <div className="grid grid-cols-2 gap-3">

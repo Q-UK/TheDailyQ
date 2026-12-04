@@ -108,6 +108,21 @@ describe('Teams reminder', () => {
     expect(store.teams.has('bob')).toBe(false);
   });
 
+  it('on launch day, introduces the game to everyone with the app who has not played', async () => {
+    const { deps, store, cfg, sent } = setup('2026-12-14T12:00:00Z');
+    store.overrides.set('2026-12-14', 'crane');
+    for (const id of ['ann', 'bob', 'cat', 'newbie']) await chat(store, id);
+    await getToday(deps, ann); // signed in, not finished: still told
+    await getToday(deps, bob);
+    await store.updateSettings('bob', { teamsReminder: false }); // opted out
+    await play(deps, cat, ['crane']); // already played
+    expect(await runReminder(deps, cfg)).toEqual({ puzzleNumber: 1, launch: true, recipients: 2, sent: 2, removed: 0, failed: 0 });
+    const texts = sent.map((m) => JSON.stringify(m.body));
+    expect(texts.some((t) => t.includes('Hi Ann, The Daily Q starts today'))).toBe(true);
+    expect(texts.some((t) => t.includes('"The Daily Q starts today'))).toBe(true); // the newcomer, no name
+    expect(texts.every((t) => t.includes('1 colleague has already played puzzle #1') && !t.includes('CRANE'))).toBe(true);
+  });
+
   it('skips days without a puzzle, and needs the bot settings', async () => {
     const { deps, cfg, fetchMock } = setup('2026-12-19T12:00:00Z'); // Saturday
     expect(await runReminder(deps, cfg)).toEqual({ skipped: 'No puzzle today' });

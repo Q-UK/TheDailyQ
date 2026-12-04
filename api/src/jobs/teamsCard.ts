@@ -94,3 +94,62 @@ export function reminderMessage(r: ReminderInput) {
     ],
   };
 }
+
+/** Sent instead of the reminder on launch day (puzzle #1), to everyone with the Teams app. */
+export function launchMessage(r: { appUrl: string; firstName: string | null; players: number }) {
+  const hi = r.firstName ? `Hi ${r.firstName}, ` : '';
+  const body: unknown[] = [
+    {
+      type: 'ColumnSet',
+      columns: [
+        {
+          type: 'Column',
+          width: 'auto',
+          verticalContentAlignment: 'Center',
+          items: [{ type: 'TextBlock', text: 'Q', size: 'ExtraLarge', weight: 'Bolder', color: 'Accent' }],
+        },
+        {
+          type: 'Column',
+          width: 'stretch',
+          items: [
+            { type: 'TextBlock', text: `${hi}The Daily Q starts today 🎉`, size: 'Large', weight: 'Bolder', wrap: true },
+            { type: 'TextBlock', text: 'A daily five-letter word game for everyone at Qualco UK.', wrap: true, spacing: 'None', isSubtle: true },
+          ],
+        },
+      ],
+    },
+    {
+      type: 'FactSet',
+      spacing: 'Medium',
+      facts: [
+        { title: '🟩', value: 'Six guesses to find the word. Green is the right letter in the right place, orange is in the word but elsewhere.' },
+        { title: '📅', value: 'A new word every weekday, the same for everyone. Weekends and bank holidays never break your streak.' },
+        { title: '🏆', value: 'Up to 6 points a day. Climb the daily, weekly and monthly leaderboards, and challenge a colleague in Rivals.' },
+      ],
+    },
+    {
+      type: 'TextBlock',
+      text: r.players > 0 ? `${r.players} ${r.players === 1 ? 'colleague has' : 'colleagues have'} already played puzzle #1.` : 'Be the first to play puzzle #1.',
+      wrap: true,
+      weight: 'Bolder',
+      spacing: 'Medium',
+    },
+    { type: 'TextBlock', text: "I'll remind you at lunchtime on days you haven't played. Reply **stop** to turn that off.", wrap: true, size: 'Small', isSubtle: true, spacing: 'Large' },
+  ];
+  return {
+    type: 'message',
+    summary: 'The Daily Q starts today',
+    attachments: [
+      {
+        contentType: 'application/vnd.microsoft.card.adaptive',
+        content: {
+          $schema: 'http://adaptivecards.io/schemas/adaptive-card.json',
+          type: 'AdaptiveCard',
+          version: '1.4',
+          body,
+          actions: [{ type: 'Action.OpenUrl', title: 'Play puzzle #1', url: r.appUrl }],
+        },
+      },
+    ],
+  };
+}

@@ -1,4 +1,6 @@
 import {
+  dayRecap,
+  type DayRecap,
   MAX_GUESSES,
   WORD_LENGTH,
   LEADERBOARD_RANGES,
@@ -202,6 +204,19 @@ export async function getStats(deps: GameDeps, user: Principal): Promise<Stats> 
   const t = today(deps.now());
   const games = await deps.store.finishedGames(user.userId);
   return stats(games, t.latestPuzzleNumber, t.puzzleNumber !== null);
+}
+
+/**
+ * How today's puzzle went across the company. Only for players who have
+ * finished it, so nobody gets hints while playing. Contains counts only: no
+ * names, guesses or answer.
+ */
+export async function getRecap(deps: GameDeps, user: Principal): Promise<DayRecap> {
+  const n = today(deps.now()).puzzleNumber;
+  if (n == null) throw new GameError(404, 'no_puzzle', 'There is no puzzle today');
+  const recap = dayRecap(await deps.store.leaderboardRows(n, n), user.userId);
+  if (!recap) throw new GameError(409, 'not_finished', "Finish today's puzzle to see how everyone did");
+  return recap;
 }
 
 export async function getSettings(deps: GameDeps, user: Principal) {

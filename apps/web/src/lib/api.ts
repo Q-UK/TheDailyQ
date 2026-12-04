@@ -1,4 +1,4 @@
-import type { Colour, LeaderboardRange, Stats } from '@qualco-wordle/engine';
+import type { Colour, DayRecap, LeaderboardRange, Stats } from '@qualco-wordle/engine';
 
 export type GameStatus = 'playing' | 'won' | 'lost';
 
@@ -92,6 +92,7 @@ export const api = {
   today: () => call<Today>('/api/today'),
   me: () => call<{ userId: string; name: string }>('/api/me'),
   stats: () => call<Stats>('/api/stats'),
+  recap: () => call<DayRecap>('/api/recap'),
   settings: () => call<UserSettings>('/api/settings'),
   rivals: () => call<Rivals>('/api/rivals'),
   players: (q: string) => call<PlayerMatch[]>(`/api/players?q=${encodeURIComponent(q)}`),
