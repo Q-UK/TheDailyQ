@@ -8,7 +8,7 @@ A daily five-letter word game for Qualco UK staff, in the style of Wordle. Playe
 - **Auth**: SWA built-in auth with a custom Entra ID provider, single-tenant (SWA Standard tier)
 - **Database**: Azure SQL via Prisma. Production is provisioned **Basic** (always on); dev and beta are serverless on the free offer (they auto-pause)
 - **Infra**: Bicep in `/infra`, deployed by GitHub Actions
-- **Environments**: production, per-PR SWA preview sites (dev database), and a **beta** site for invited testers (named SWA environment `beta`, own `wordle-beta` database, seed `beta-not-secret`, test clock `TEST_DAY_OFFSET=14`), redeployed from main after each production deploy. Its redirect URI is added by hand like the others. After launch, set the beta offset to 0 (or remove the job).
+- **Environments**: production (**https://dailyq.qualco.co.uk**, a custom domain on the SWA set by the `CUSTOM_DOMAIN` repository variable; the default azurestaticapps.net hostname still works), per-PR SWA preview sites (dev database), and a **beta** site for invited testers (named SWA environment `beta`, own `wordle-beta` database, seed `beta-not-secret`, test clock `TEST_DAY_OFFSET=14`), redeployed from main after each production deploy. Its redirect URI is added by hand like the others. After launch, set the beta offset to 0 (or remove the job).
 - **Monitoring**: Application Insights, shown in Grafana; alerts via incident.io
 - **Tests**: Vitest (engine, API, leaderboard logic) + Playwright end-to-end, run on every PR. E2E runs against the local stack (SWA emulator); tests sign in with the `signIn` helper in `e2e/tests/auth.ts`, which sets the emulator's auth cookie. Real Entra sign-in is not covered by e2e
 

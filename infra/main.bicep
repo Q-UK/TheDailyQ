@@ -49,6 +49,9 @@ param sendgridApiKey string = ''
 @description('Sender address for the monthly email (verified in SendGrid).')
 param mailFrom string = ''
 
+@description('Custom domain for production, e.g. dailyq.qualco.co.uk. Set it only once its CNAME points at the SWA default hostname, or the deploy fails validation. Empty means the default hostname only.')
+param customDomain string = ''
+
 @description('Use the Azure SQL free offer (up to 10 free serverless DBs per subscription).')
 param useSqlFreeLimit bool = true
 
@@ -198,6 +201,16 @@ resource swa 'Microsoft.Web/staticSites@2024-04-01' = {
   }
 }
 
+// Production's public address. SWA validates the CNAME and issues a free, auto-renewed certificate.
+resource domain 'Microsoft.Web/staticSites/customDomains@2024-04-01' = if (!empty(customDomain)) {
+  parent: swa
+  name: empty(customDomain) ? 'none' : customDomain
+  properties: { validationMethod: 'cname-delegation' }
+}
+
+// Where people (and Teams) reach production. The default hostname keeps working too.
+var appHost = empty(customDomain) ? swa.properties.defaultHostname : customDomain
+
 // Prisma/mssql connection string. The password is wrapped in {} so ; and = are safe.
 func databaseUrl(server string, db string, user string, pw string) string =>
   'sqlserver://${server}:1433;database=${db};user=${user};password={${pw}};encrypt=true;trustServerCertificate=false;connectionTimeout=60'
@@ -207,13 +220,14 @@ func databaseUrl(server string, db string, user string, pw string) string =>
 resource swaSettings 'Microsoft.Web/staticSites/config@2024-04-01' = {
   parent: swa
   name: 'appsettings'
+  dependsOn: [domain] // APP_URL may name the custom domain
   properties: union(swa.listAppSettings().properties, {
     AAD_CLIENT_ID: authClientId
     AAD_CLIENT_SECRET: authClientSecret
     AAD_TENANT_ID: tenant().tenantId // for Graph name lookups with the sign-in app
     APPLICATIONINSIGHTS_CONNECTION_STRING: appInsights.properties.ConnectionString
     DATABASE_URL: databaseUrl(sql.properties.fullyQualifiedDomainName, dbs[0].name, sqlAppLogin, sqlAppPassword)
-    APP_URL: 'https://${swa.properties.defaultHostname}'
+    APP_URL: 'https://${appHost}'
     JOBS_KEY: jobsKey
     BOT_APP_ID: botAppId
     BOT_APP_SECRET: botAppSecret
@@ -232,10 +246,11 @@ resource bot 'Microsoft.BotService/botServices@2022-09-15' = if (!empty(botAppId
   tags: tags
   sku: { name: 'F0' }
   kind: 'azurebot'
+  dependsOn: [domain] // the endpoint may be on the custom domain
   properties: {
     displayName: 'The Daily Q'
     description: 'Lunchtime reminders for The Daily Q'
-    endpoint: 'https://${swa.properties.defaultHostname}/api/bot/messages'
+    endpoint: 'https://${appHost}/api/bot/messages'
     msaAppId: botAppId
     msaAppType: 'SingleTenant'
     msaAppTenantId: tenant().tenantId
@@ -308,6 +323,7 @@ resource jobs 'Microsoft.Logic/workflows@2019-05-01' = [for job in schedules: if
 
 output swaName string = swa.name
 output swaHostname string = swa.properties.defaultHostname
+output appUrl string = 'https://${appHost}'
 output sqlServerFqdn string = sql.properties.fullyQualifiedDomainName
 output devDatabaseName string = dbs[1].name
 output betaDatabaseName string = dbs[2].name
