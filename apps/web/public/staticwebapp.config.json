@@ -6,6 +6,9 @@
           "openIdIssuer": "https://login.microsoftonline.com/320b496b-0e9d-4f87-834a-62788b1d918b/v2.0",
           "clientIdSettingName": "AAD_CLIENT_ID",
           "clientSecretSettingName": "AAD_CLIENT_SECRET"
+        },
+        "login": {
+          "loginParameters": ["scope=openid profile email"]
         }
       }
     }
