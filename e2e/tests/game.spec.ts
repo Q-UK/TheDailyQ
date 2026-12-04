@@ -22,6 +22,7 @@ test.describe('playing a game', () => {
 
     const stats = page.getByRole('dialog', { name: 'Statistics' });
     await expect(stats).toBeVisible({ timeout: 5000 });
+    await expect(page.getByTestId('confetti')).toHaveCount(0); // only for 1 or 2 guesses
     await expect(stats).toContainText('Played');
     await expect(page.getByTestId('play-streak')).toHaveText(/1/);
     await expect(page.getByTestId('win-streak')).toHaveText(/1/);

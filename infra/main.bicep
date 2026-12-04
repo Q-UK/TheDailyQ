@@ -133,11 +133,10 @@ resource sqlAllowAzure 'Microsoft.Sql/servers/firewallRules@2023-08-01-preview' 
 }
 
 // prod = production site, dev = PR preview sites, beta = the testers' site.
-resource dbs 'Microsoft.Sql/servers/databases@2023-08-01-preview' = [for env in ['prod', 'dev', 'beta']: {
-  parent: sql
-  name: 'wordle-${env}'
-  location: location
-  tags: tags
+// Production is provisioned Basic (always on, ~£4/month): the serverless free offer's
+// 100,000 vCore-seconds a month run out within weeks of normal daytime play, after
+// which the database pauses until the next month. Dev and beta stay on the free offer.
+var serverlessFree = {
   sku: { name: 'GP_S_Gen5_2', tier: 'GeneralPurpose', family: 'Gen5', capacity: 2 }
   properties: {
     collation: 'SQL_Latin1_General_CP1_CI_AS'
@@ -148,6 +147,24 @@ resource dbs 'Microsoft.Sql/servers/databases@2023-08-01-preview' = [for env in 
     freeLimitExhaustionBehavior: useSqlFreeLimit ? 'AutoPause' : null
     requestedBackupStorageRedundancy: 'Local'
   }
+}
+var basicAlwaysOn = {
+  sku: { name: 'Basic', tier: 'Basic', capacity: 5 }
+  properties: {
+    collation: 'SQL_Latin1_General_CP1_CI_AS'
+    maxSizeBytes: 2147483648 // 2 GB, the Basic maximum
+    useFreeLimit: false
+    requestedBackupStorageRedundancy: 'Local'
+  }
+}
+
+resource dbs 'Microsoft.Sql/servers/databases@2023-08-01-preview' = [for env in ['prod', 'dev', 'beta']: {
+  parent: sql
+  name: 'wordle-${env}'
+  location: location
+  tags: tags
+  sku: env == 'prod' ? basicAlwaysOn.sku : serverlessFree.sku
+  properties: env == 'prod' ? basicAlwaysOn.properties : serverlessFree.properties
 }]
 
 // ---------- Static Web App ----------

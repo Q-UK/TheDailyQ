@@ -6,7 +6,7 @@ A daily five-letter word game for Qualco UK staff, in the style of Wordle. Playe
 - **Frontend**: React + TypeScript + Vite, Tailwind CSS (light and dark mode)
 - **API**: Azure Functions (Node/TypeScript), managed by Azure Static Web Apps
 - **Auth**: SWA built-in auth with a custom Entra ID provider, single-tenant (SWA Standard tier)
-- **Database**: Azure SQL (serverless / free tier) via Prisma
+- **Database**: Azure SQL via Prisma. Production is provisioned **Basic** (always on); dev and beta are serverless on the free offer (they auto-pause)
 - **Infra**: Bicep in `/infra`, deployed by GitHub Actions
 - **Environments**: production, per-PR SWA preview sites (dev database), and a **beta** site for invited testers (named SWA environment `beta`, own `wordle-beta` database, seed `beta-not-secret`, test clock `TEST_DAY_OFFSET=14`), redeployed from main after each production deploy. Its redirect URI is added by hand like the others. After launch, set the beta offset to 0 (or remove the job).
 - **Monitoring**: Application Insights, shown in Grafana; alerts via incident.io
@@ -74,7 +74,7 @@ Launch moved to **Monday 14 December 2026**, so scope is split:
 - **Migrations** live in `prisma/migrations` and are applied by the App workflow before each deploy (prod DB on main, dev DB on PRs). Create new ones with `prisma migrate diff`, or `prisma migrate dev` against a local SQL Server.
 - **Alerts**: a log alert on API 5xx (more than 3 in 15 minutes) goes to the `qukwordle-alerts` action group; its email comes from the `ALERT_EMAIL` GitHub secret.
 - The mssql adapter reads URL timeouts in **milliseconds**, the Prisma CLI in seconds. Keep seconds in `DATABASE_URL`; `api/src/lib/db.ts` converts them.
-- Serverless SQL auto-pause can add about a minute to the first request after idle. Use a long auto-pause delay or the free-tier offer.
+- Serverless SQL (dev, beta) auto-pauses and can add about a minute to the first request after idle. Production is Basic tier so it never sleeps; don't move it back to the free offer (its 100,000 vCore-seconds a month run out with normal daytime play).
 - The app's name is **The Daily Q**. Don't use the name "Wordle" or NYT branding in the app. Internal identifiers (repo, `qualco-wordle` packages, `qukwordle-*` Azure resources) keep their names; players don't see them.
 - Sign-in redirect URIs (production and each PR preview) are added and removed by hand on the Entra app. The pipeline only prints them; don't automate it or give the deploy identity rights over the app registration.
 - Owner: James Fraser (Head of Infrastructure), who reviews and deploys. Keep explanations brief.

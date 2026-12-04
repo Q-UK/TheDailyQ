@@ -2,6 +2,7 @@ import { WORD_LENGTH } from '@qualco-wordle/engine';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FLIP_MS, FLIP_STEP_MS } from '../components/Tile';
 import { api, ApiError, type GameView, type Today } from './api';
+import { confetti } from './confetti';
 import { letterStates } from './letters';
 
 const REVEAL_MS = (WORD_LENGTH - 1) * FLIP_STEP_MS + FLIP_MS;
@@ -80,6 +81,8 @@ export function useGame({ hardModePref, toast, onFinished }: Options) {
           toast(PRAISE[row] ?? 'Well done', 2000);
           setBounceRow(row);
           later(() => setBounceRow(null), 1000);
+          // A one- or two-guess solve deserves a celebration.
+          if (row <= 1) later(() => void confetti({ big: row === 0 }), 450);
           later(onFinished, 1800);
         } else if (r.status === 'lost') {
           toast(r.answer!.toUpperCase(), 4000);
