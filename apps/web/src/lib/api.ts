@@ -45,6 +45,7 @@ export interface Leaderboard {
 
 export interface UserSettings {
   monthlyEmail: boolean;
+  teamsReminder: boolean;
 }
 
 export interface HeadToHead {
@@ -96,7 +97,7 @@ export const api = {
   challenge: (handle: string) => call<{ id: number }>('/api/rivals', { method: 'POST', body: JSON.stringify({ handle }) }),
   rivalAction: (id: number, action: 'accept' | 'decline' | 'cancel' | 'end') =>
     call<{ status: string }>(`/api/rivals/${id}/${action}`, { method: 'POST' }),
-  updateSettings: (s: UserSettings) => call<UserSettings>('/api/settings', { method: 'PUT', body: JSON.stringify(s) }),
+  updateSettings: (s: Partial<UserSettings>) => call<UserSettings>('/api/settings', { method: 'PUT', body: JSON.stringify(s) }),
   leaderboard: (range: LeaderboardRange) => call<Leaderboard>(`/api/leaderboard?range=${range}&scope=company`),
   guess: (guess: string, hardMode: boolean) =>
     call<GuessResult>('/api/guess', { method: 'POST', body: JSON.stringify({ guess, hardMode }) }),
