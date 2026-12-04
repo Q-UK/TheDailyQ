@@ -32,6 +32,8 @@ test('leaderboard ranks finished games and highlights you', async ({ browser }) 
   await guess(page, wrongGuesses(puzzle.answer, 1)[0]!);
   await afterReveal(page);
   await guess(page, puzzle.answer);
+  // A two-guess solve gets confetti.
+  await expect(page.getByTestId('confetti')).toBeAttached({ timeout: 5000 });
   const stats = page.getByRole('dialog', { name: 'Statistics' });
   await expect(stats).toBeVisible({ timeout: 5000 });
   await stats.getByRole('button', { name: 'See the leaderboard' }).click();
