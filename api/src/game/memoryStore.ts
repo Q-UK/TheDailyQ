@@ -1,3 +1,4 @@
+import { isRealName } from '../lib/names.js';
 import type { FinishedGame, LeaderboardRow } from '@qualco-wordle/engine';
 import { GuessConflictError, playerName, type GameResult, type PlayerRecord, type RivalryRecord, type RivalryStatus, type UserSettings, type GameStatus, type GameStore, type StoredGame, type StoredGuess, type UserInfo, type ReminderRecipient, type TeamsConversationRef } from './store.js';
 
@@ -23,7 +24,7 @@ export class MemoryStore implements GameStore {
     return u ? playerName(u) : null;
   }
   async unnamedUsers() {
-    return [...this.users.values()].filter((u) => !u.displayName?.trim() || u.displayName.includes('@')).map((u) => ({ id: u.id, email: u.email }));
+    return [...this.users.values()].filter((u) => !isRealName(u.displayName, u.email)).map((u) => ({ id: u.id, email: u.email }));
   }
   async setDisplayName(userId: string, displayName: string) {
     const u = this.users.get(userId);

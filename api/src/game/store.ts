@@ -1,3 +1,4 @@
+import { isRealName } from '../lib/names.js';
 import type { Colour, FinishedGame, LeaderboardRow } from '@qualco-wordle/engine';
 
 export type GameStatus = 'playing' | 'won' | 'lost';
@@ -26,8 +27,7 @@ export interface UserInfo {
 
 /** The name shown on leaderboards: display name, else the start of the email. */
 export function playerName(user: { email: string; displayName: string | null }): string {
-  const name = user.displayName?.trim();
-  if (name && !name.includes('@')) return name;
+  if (isRealName(user.displayName, user.email)) return user.displayName.trim();
   return nameFromEmail(user.email) || 'Player';
 }
 

@@ -48,6 +48,12 @@ describe('names', () => {
     expect(nameFromEmail('james.fraser@qualco.co.uk')).toBe('James Fraser');
     expect(playerName({ email: 'jfraser@qualco.co.uk', displayName: null })).toBe('Jfraser');
     expect(playerName({ email: 'jfraser@qualco.co.uk', displayName: 'jfraser@qualco.co.uk' })).toBe('Jfraser');
+    expect(playerName({ email: 'jfraser@Qualco.co.uk', displayName: 'jfraser' })).toBe('Jfraser');
+  });
+
+  it('replaces a stored username with the directory name', async () => {
+    await store.touchUser({ id: OID, email: 'james.fraser@qualco.co.uk', displayName: 'james.fraser' });
+    expect((await getMe(deps, user(null))).name).toBe('James Fraser (Directory)');
   });
 
   it('uses the token name when there is one, without asking the directory', async () => {
@@ -70,7 +76,8 @@ describe('names', () => {
   it('fills in players saved without a name', async () => {
     await store.touchUser({ id: OID, email: 'james.fraser@qualco.co.uk', displayName: null });
     await store.touchUser({ id: 'named', email: 'a@qualco.co.uk', displayName: 'Ann Lee' });
-    expect(await refreshNames(deps)).toEqual({ unnamed: 1, updated: 1 });
+    await store.touchUser({ id: 'username', email: 'bob@qualco.co.uk', displayName: 'bob' }); // a username isn't a name
+    expect(await refreshNames(deps)).toEqual({ unnamed: 2, updated: 1 });
     expect(await store.userName(OID)).toBe('James Fraser (Directory)');
   });
 });
