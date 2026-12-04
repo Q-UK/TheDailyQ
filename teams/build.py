@@ -12,7 +12,7 @@ here = Path(__file__).parent
 if len(sys.argv) < 2 or not re.fullmatch(r"[0-9a-fA-F-]{36}", sys.argv[1]):
     sys.exit(__doc__)
 bot_id = sys.argv[1].lower()
-app_url = (sys.argv[2] if len(sys.argv) > 2 else "https://brave-desert-0bd136403.8.azurestaticapps.net").rstrip("/")
+app_url = (sys.argv[2] if len(sys.argv) > 2 else "https://dailyq.qualco.co.uk").rstrip("/")
 
 text = (here / "manifest.template.json").read_text()
 text = text.replace("{{BOT_APP_ID}}", bot_id).replace("{{APP_URL}}", app_url).replace("{{APP_HOST}}", urlparse(app_url).hostname)

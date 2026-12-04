@@ -28,7 +28,7 @@ export function jobConfig(env: Record<string, string | undefined> = process.env)
         : undefined,
     sendgridApiKey: env.SENDGRID_API_KEY || undefined,
     mailFrom: env.MAIL_FROM || undefined,
-    appUrl: (env.APP_URL || 'https://brave-desert-0bd136403.8.azurestaticapps.net').replace(/\/$/, ''),
+    appUrl: (env.APP_URL || 'https://dailyq.qualco.co.uk').replace(/\/$/, ''),
     fetch: globalThis.fetch,
   };
 }

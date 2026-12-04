@@ -36,6 +36,8 @@ jobs:
           BOT_APP_SECRET: ${{ secrets.BOT_APP_SECRET }}
           SENDGRID_API_KEY: ${{ secrets.SENDGRID_API_KEY }}
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          # Repository variable (not a secret), set once the DNS CNAME is in place.
+          CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
         run: |
           az deployment group create \
             --resource-group "${{ secrets.AZURE_RESOURCE_GROUP }}" \
