@@ -12,14 +12,17 @@ datasource db {
 
 /// A player. id is the Entra object ID (oid) from the SWA client principal.
 model User {
-  id          String   @id @db.NVarChar(64)
-  email       String   @db.NVarChar(320)
-  displayName String?  @db.NVarChar(200)
-  department  String?  @db.NVarChar(200)
-  hardMode    Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  lastSeenAt  DateTime @default(now())
-  games       Game[]
+  id            String         @id @db.NVarChar(64)
+  email         String         @db.NVarChar(320)
+  displayName   String?        @db.NVarChar(200)
+  department    String?        @db.NVarChar(200)
+  hardMode      Boolean        @default(false)
+  /// Receives the monthly roundup email (Settings > Monthly email).
+  monthlyEmail  Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  lastSeenAt    DateTime       @default(now())
+  games         Game[]
+  monthlyEmails MonthlyEmail[]
 }
 
 /// One row per puzzle, written the first time it is played. Storing the
@@ -69,4 +72,15 @@ model Guess {
   game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
 
   @@id([gameId, position])
+}
+
+/// One row per monthly roundup email sent, so a retried job never emails anyone twice.
+model MonthlyEmail {
+  /// YYYY-MM
+  month  String   @db.Char(7)
+  userId String   @db.NVarChar(64)
+  sentAt DateTime @default(now())
+  user   User     @relation(fields: [userId], references: [id])
+
+  @@id([month, userId])
 }

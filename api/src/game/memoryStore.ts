@@ -1,5 +1,5 @@
 import type { FinishedGame, LeaderboardRow } from '@qualco-wordle/engine';
-import { GuessConflictError, playerName, type GameStatus, type GameStore, type StoredGame, type StoredGuess, type UserInfo } from './store.js';
+import { GuessConflictError, playerName, type GameResult, type PlayerRecord, type UserSettings, type GameStatus, type GameStore, type StoredGame, type StoredGuess, type UserInfo } from './store.js';
 
 /** In-memory GameStore for tests. Mirrors the database's unique constraints. */
 export class MemoryStore implements GameStore {
@@ -7,6 +7,8 @@ export class MemoryStore implements GameStore {
   puzzles = new Map<number, { date: string; answer: string }>();
   overrides = new Map<string, string>();
   games: StoredGame[] = [];
+  settings = new Map<string, UserSettings>();
+  monthlyEmails = new Set<string>();
 
   async touchUser(user: UserInfo) {
     this.users.set(user.id, user);
@@ -65,5 +67,56 @@ export class MemoryStore implements GameStore {
       groups.set(key, row);
     }
     return [...groups.values()];
+  }
+
+  async gamesBetween(from: number, to: number): Promise<GameResult[]> {
+    return this.games
+      .filter((g) => g.status !== 'playing' && g.puzzleNumber >= from && g.puzzleNumber <= to)
+      .map((g) => ({ userId: g.userId, puzzleNumber: g.puzzleNumber, won: g.status === 'won', guessCount: g.guesses.length }));
+  }
+  async players(): Promise<PlayerRecord[]> {
+    return [...this.users.values()].map((u) => ({
+      id: u.id,
+      name: playerName(u),
+      email: u.email,
+      monthlyEmail: this.settings.get(u.id)?.monthlyEmail ?? true,
+    }));
+  }
+  async puzzleAnswers(from: number, to: number) {
+    return [...this.puzzles]
+      .filter(([n]) => n >= from && n <= to)
+      .map(([puzzleNumber, p]) => ({ puzzleNumber, answer: p.answer }));
+  }
+  async openingWords(from: number, to: number, limit: number) {
+    const counts = new Map<string, number>();
+    for (const g of this.games) {
+      const first = g.guesses[0];
+      if (first && g.puzzleNumber >= from && g.puzzleNumber <= to) counts.set(first.word, (counts.get(first.word) ?? 0) + 1);
+    }
+    return [...counts]
+      .map(([word, count]) => ({ word, count }))
+      .sort((a, b) => b.count - a.count || a.word.localeCompare(b.word))
+      .slice(0, limit);
+  }
+  async puzzleActivity(puzzleNumber: number) {
+    const games = this.games.filter((g) => g.puzzleNumber === puzzleNumber);
+    return { players: games.length, solved: games.filter((g) => g.status === 'won').length };
+  }
+  async claimMonthlyEmail(month: string, userId: string) {
+    const key = `${month}|${userId}`;
+    if (this.monthlyEmails.has(key)) return false;
+    this.monthlyEmails.add(key);
+    return true;
+  }
+  async releaseMonthlyEmail(month: string, userId: string) {
+    this.monthlyEmails.delete(`${month}|${userId}`);
+  }
+  async getSettings(userId: string): Promise<UserSettings> {
+    return { monthlyEmail: true, ...this.settings.get(userId) };
+  }
+  async updateSettings(userId: string, settings: Partial<UserSettings>) {
+    const next = { ...(await this.getSettings(userId)), ...settings };
+    this.settings.set(userId, next);
+    return next;
   }
 }

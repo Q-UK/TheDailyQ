@@ -29,6 +29,26 @@ export function playerName(user: { email: string; displayName: string | null }):
   return user.displayName?.trim() || user.email.split('@')[0] || 'Player';
 }
 
+/** A player, for reports and emails. */
+export interface PlayerRecord {
+  id: string;
+  name: string;
+  email: string;
+  monthlyEmail: boolean;
+}
+
+/** A finished game, for reports. */
+export interface GameResult {
+  userId: string;
+  puzzleNumber: number;
+  won: boolean;
+  guessCount: number;
+}
+
+export interface UserSettings {
+  monthlyEmail: boolean;
+}
+
 /** Thrown by addGuess when another request already saved that guess position. */
 export class GuessConflictError extends Error {}
 
@@ -51,4 +71,21 @@ export interface GameStore {
   finishedGames(userId: string): Promise<FinishedGame[]>;
   /** Finished games for puzzles from..to (inclusive), grouped by user and result. */
   leaderboardRows(from: number, to: number): Promise<LeaderboardRow[]>;
+
+  // ---- Scheduled jobs (Teams reminder, monthly email) ----
+  /** Finished games for puzzles from..to (inclusive). */
+  gamesBetween(from: number, to: number): Promise<GameResult[]>;
+  players(): Promise<PlayerRecord[]>;
+  /** Stored answers for puzzles from..to that have been played. */
+  puzzleAnswers(from: number, to: number): Promise<{ puzzleNumber: number; answer: string }[]>;
+  /** Most common first guesses for puzzles from..to. */
+  openingWords(from: number, to: number, limit: number): Promise<{ word: string; count: number }[]>;
+  /** Everyone who has started a puzzle, and how many solved it. */
+  puzzleActivity(puzzleNumber: number): Promise<{ players: number; solved: number }>;
+  /** Records that a monthly email is being sent; false if it already was. */
+  claimMonthlyEmail(month: string, userId: string): Promise<boolean>;
+  /** Undoes a claim when sending failed, so a retry can send it. */
+  releaseMonthlyEmail(month: string, userId: string): Promise<void>;
+  getSettings(userId: string): Promise<UserSettings>;
+  updateSettings(userId: string, settings: Partial<UserSettings>): Promise<UserSettings>;
 }

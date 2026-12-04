@@ -31,6 +31,21 @@ param authClientSecret string
 @description('Email for alerts. Empty means alerts fire with no notification (check the portal).')
 param alertEmail string = ''
 
+@description('Shared key the scheduler sends to /api/jobs/*. Empty disables the scheduled jobs.')
+@secure()
+param jobsKey string = ''
+
+@description('Teams Workflows webhook URL for the lunchtime reminder.')
+@secure()
+param teamsWebhookUrl string = ''
+
+@description('SendGrid API key for the monthly email.')
+@secure()
+param sendgridApiKey string = ''
+
+@description('Sender address for the monthly email (verified in SendGrid).')
+param mailFrom string = ''
+
 @description('Use the Azure SQL free offer (up to 10 free serverless DBs per subscription).')
 param useSqlFreeLimit bool = true
 
@@ -177,8 +192,66 @@ resource swaSettings 'Microsoft.Web/staticSites/config@2024-04-01' = {
     AAD_CLIENT_SECRET: authClientSecret
     APPLICATIONINSIGHTS_CONNECTION_STRING: appInsights.properties.ConnectionString
     DATABASE_URL: databaseUrl(sql.properties.fullyQualifiedDomainName, dbs[0].name, sqlAppLogin, sqlAppPassword)
+    APP_URL: 'https://${swa.properties.defaultHostname}'
+    JOBS_KEY: jobsKey
+    TEAMS_WEBHOOK_URL: teamsWebhookUrl
+    SENDGRID_API_KEY: sendgridApiKey
+    MAIL_FROM: mailFrom
   })
 }
+
+// ---------- Scheduled jobs ----------
+// SWA managed functions can't run on a timer, so Logic Apps call /api/jobs/* on a
+// schedule (London time) with the shared key. The API decides whether there's work
+// (e.g. no reminder on bank holidays; the monthly email only on the month's first puzzle day).
+var schedules = [
+  { name: 'reminder', path: 'jobs/reminder', hour: 12, retry: false } // lunchtime Teams post
+  { name: 'monthly-email', path: 'jobs/monthly-report', hour: 9, retry: true } // safe to retry: never sends twice
+]
+
+resource jobs 'Microsoft.Logic/workflows@2019-05-01' = [for job in schedules: if (!empty(jobsKey)) {
+  name: '${namePrefix}-${job.name}'
+  location: location
+  tags: tags
+  properties: {
+    state: 'Enabled'
+    parameters: {
+      jobsKey: { value: jobsKey }
+      url: { value: 'https://${swa.properties.defaultHostname}/api/${job.path}' }
+    }
+    definition: {
+      '$schema': 'https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#'
+      contentVersion: '1.0.0.0'
+      parameters: {
+        jobsKey: { type: 'securestring' }
+        url: { type: 'string' }
+      }
+      triggers: {
+        weekdays: {
+          type: 'Recurrence'
+          recurrence: {
+            frequency: 'Week'
+            interval: 1
+            timeZone: 'GMT Standard Time'
+            schedule: { weekDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], hours: [job.hour], minutes: [0] }
+          }
+        }
+      }
+      actions: {
+        call: {
+          type: 'Http'
+          inputs: {
+            method: 'POST'
+            uri: '@{parameters(\'url\')}'
+            headers: { 'x-jobs-key': '@{parameters(\'jobsKey\')}' }
+            retryPolicy: job.retry ? { type: 'exponential', count: 3, interval: 'PT1M' } : { type: 'none' }
+          }
+          runtimeConfiguration: { secureData: { properties: ['inputs'] } }
+        }
+      }
+    }
+  }
+}]
 
 output swaName string = swa.name
 output swaHostname string = swa.properties.defaultHostname

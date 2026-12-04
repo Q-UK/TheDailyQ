@@ -43,6 +43,10 @@ export interface Leaderboard {
   me: LeaderboardEntry | null;
 }
 
+export interface UserSettings {
+  monthlyEmail: boolean;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -65,6 +69,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   today: () => call<Today>('/api/today'),
   stats: () => call<Stats>('/api/stats'),
+  settings: () => call<UserSettings>('/api/settings'),
+  updateSettings: (s: UserSettings) => call<UserSettings>('/api/settings', { method: 'PUT', body: JSON.stringify(s) }),
   leaderboard: (range: LeaderboardRange) => call<Leaderboard>(`/api/leaderboard?range=${range}&scope=company`),
   guess: (guess: string, hardMode: boolean) =>
     call<GuessResult>('/api/guess', { method: 'POST', body: JSON.stringify({ guess, hardMode }) }),
