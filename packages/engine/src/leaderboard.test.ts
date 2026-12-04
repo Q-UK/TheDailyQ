@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leaderboardPuzzles, rankLeaderboard, type LeaderboardRow } from './leaderboard';
+import { leaderboardPuzzles, monthPuzzles, rankLeaderboard, type LeaderboardRow } from './leaderboard';
 
 // 09:00 London on the given date (GMT in winter).
 const at = (date: string, time = '09:00:00Z') => new Date(`${date}T${time}`);
@@ -86,5 +86,19 @@ describe('rankLeaderboard', () => {
 
   it('has no average for players without a win', () => {
     expect(rankLeaderboard([row('dan', false, 6)])[0]!.averageGuesses).toBeNull();
+  });
+});
+
+describe('monthPuzzles', () => {
+  it('covers the puzzle days of a month', () => {
+    // Dec 2026: launch Mon 14th (#1) to Thu 31st (#12); 25th and 28th are bank holidays.
+    expect(monthPuzzles('2026-12')).toEqual({ from: 1, to: 12 });
+    // Jan 2027 starts on a bank holiday (Fri 1st); first puzzle Mon 4th (#13).
+    expect(monthPuzzles('2027-01')).toEqual({ from: 13, to: 32 }); // to Fri 29th
+  });
+
+  it('is null before launch and rejects bad input', () => {
+    expect(monthPuzzles('2026-11')).toBeNull();
+    expect(() => monthPuzzles('2026-13')).toThrow();
   });
 });
