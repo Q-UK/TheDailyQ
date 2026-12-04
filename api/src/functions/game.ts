@@ -1,6 +1,6 @@
 import { app } from '@azure/functions';
 import { gameDeps } from '../game/deps.js';
-import { getLeaderboard, getStats, getToday, submitGuess } from '../game/service.js';
+import { getLeaderboard, getSettings, getStats, getToday, submitGuess, updateSettings } from '../game/service.js';
 import { withUser } from '../lib/handler.js';
 
 app.http('today', {
@@ -35,4 +35,15 @@ app.http('leaderboard', {
   handler: withUser((user, req) =>
     getLeaderboard(gameDeps(), user, { range: req.query.get('range'), scope: req.query.get('scope') }),
   ),
+});
+
+app.http('settings', {
+  methods: ['GET', 'PUT'],
+  authLevel: 'anonymous',
+  route: 'settings',
+  handler: withUser(async (user, req) => {
+    if (req.method === 'GET') return getSettings(gameDeps(), user);
+    const body = (await req.json().catch(() => ({}))) as { monthlyEmail?: unknown };
+    return updateSettings(gameDeps(), user, body);
+  }),
 });

@@ -152,6 +152,17 @@ export async function getStats(deps: GameDeps, user: Principal): Promise<Stats> 
   return stats(games, t.latestPuzzleNumber, t.puzzleNumber !== null);
 }
 
+export async function getSettings(deps: GameDeps, user: Principal) {
+  await deps.store.touchUser(userInfo(user));
+  return deps.store.getSettings(user.userId);
+}
+
+export async function updateSettings(deps: GameDeps, user: Principal, body: { monthlyEmail?: unknown }) {
+  if (typeof body.monthlyEmail !== 'boolean') throw new GameError(400, 'invalid_settings', 'monthlyEmail must be true or false');
+  await deps.store.touchUser(userInfo(user));
+  return deps.store.updateSettings(user.userId, { monthlyEmail: body.monthlyEmail });
+}
+
 export interface LeaderboardEntryView {
   rank: number;
   name: string;

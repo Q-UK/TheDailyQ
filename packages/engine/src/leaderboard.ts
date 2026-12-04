@@ -1,4 +1,4 @@
-import { addDays, nextPuzzleDay, puzzleNumber, today, type IsoDate } from './calendar';
+import { addDays, isPuzzleDay, nextPuzzleDay, puzzleNumber, today, type IsoDate } from './calendar';
 import { points } from './points';
 
 export const LEADERBOARD_RANGES = ['day', 'week', 'month', 'all'] as const;
@@ -40,6 +40,17 @@ export function leaderboardPuzzles(range: LeaderboardRange, now: Date): PuzzleRa
   const first = nextPuzzleDay(start);
   if (first > t.date) return null;
   return { from: puzzleNumber(first)!, to };
+}
+
+/** Puzzles dated in a calendar month ('YYYY-MM'), or null if it has none (e.g. before launch). */
+export function monthPuzzles(month: string): PuzzleRange | null {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new RangeError(`Invalid month ${month}`);
+  const first = nextPuzzleDay(`${month}-01`);
+  if (first.slice(0, 7) !== month) return null;
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  let last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); // last day of the month
+  while (!isPuzzleDay(last)) last = addDays(last, -1);
+  return { from: puzzleNumber(first)!, to: puzzleNumber(last)! };
 }
 
 /** Finished games grouped by user and result (what the store returns). */

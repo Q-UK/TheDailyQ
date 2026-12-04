@@ -1,7 +1,7 @@
 import type { FinishedGame, LeaderboardRow } from '@qualco-wordle/engine';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { decodeColours, encodeColours } from './colours.js';
-import { GuessConflictError, playerName, type GameStatus, type GameStore, type StoredGame, type StoredGuess, type UserInfo } from './store.js';
+import { GuessConflictError, playerName, type GameResult, type PlayerRecord, type UserSettings, type GameStatus, type GameStore, type StoredGame, type StoredGuess, type UserInfo } from './store.js';
 
 const isUniqueViolation = (e: unknown) => (e as { code?: string } | null)?.code === 'P2002';
 const asDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
@@ -106,5 +106,66 @@ export class PrismaStore implements GameStore {
       guessCount: g.guessCount,
       games: g._count._all,
     }));
+  }
+
+  async gamesBetween(from: number, to: number): Promise<GameResult[]> {
+    const games = await this.db.game.findMany({
+      where: { puzzleNumber: { gte: from, lte: to }, status: { in: ['won', 'lost'] } },
+      select: { userId: true, puzzleNumber: true, status: true, guessCount: true },
+    });
+    return games.map((g) => ({ userId: g.userId, puzzleNumber: g.puzzleNumber, won: g.status === 'won', guessCount: g.guessCount }));
+  }
+
+  async players(): Promise<PlayerRecord[]> {
+    const users = await this.db.user.findMany({ select: { id: true, email: true, displayName: true, monthlyEmail: true } });
+    return users.map((u) => ({ id: u.id, name: playerName(u), email: u.email, monthlyEmail: u.monthlyEmail }));
+  }
+
+  async puzzleAnswers(from: number, to: number) {
+    const rows = await this.db.puzzle.findMany({ where: { number: { gte: from, lte: to } }, select: { number: true, answer: true } });
+    return rows.map((r) => ({ puzzleNumber: r.number, answer: r.answer }));
+  }
+
+  async openingWords(from: number, to: number, limit: number) {
+    const rows = await this.db.guess.groupBy({
+      by: ['word'],
+      where: { position: 1, game: { puzzleNumber: { gte: from, lte: to } } },
+      _count: { _all: true },
+      orderBy: [{ _count: { word: 'desc' } }, { word: 'asc' }],
+      take: limit,
+    });
+    return rows.map((r) => ({ word: r.word, count: r._count._all }));
+  }
+
+  async puzzleActivity(puzzleNumber: number) {
+    const [players, solved] = await Promise.all([
+      this.db.game.count({ where: { puzzleNumber } }),
+      this.db.game.count({ where: { puzzleNumber, status: 'won' } }),
+    ]);
+    return { players, solved };
+  }
+
+  async claimMonthlyEmail(month: string, userId: string) {
+    try {
+      await this.db.monthlyEmail.create({ data: { month, userId } });
+      return true;
+    } catch (e) {
+      if (isUniqueViolation(e)) return false;
+      throw e;
+    }
+  }
+
+  async releaseMonthlyEmail(month: string, userId: string) {
+    await this.db.monthlyEmail.deleteMany({ where: { month, userId } });
+  }
+
+  async getSettings(userId: string): Promise<UserSettings> {
+    const u = await this.db.user.findUnique({ where: { id: userId }, select: { monthlyEmail: true } });
+    return { monthlyEmail: u?.monthlyEmail ?? true };
+  }
+
+  async updateSettings(userId: string, settings: Partial<UserSettings>) {
+    const u = await this.db.user.update({ where: { id: userId }, data: settings, select: { monthlyEmail: true } });
+    return { monthlyEmail: u.monthlyEmail };
   }
 }

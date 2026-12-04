@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { api } from '../lib/api';
 import { logoutUrl } from '../auth';
 import type { Prefs, Theme } from '../lib/prefs';
 import { Modal } from './Modal';
@@ -47,6 +48,24 @@ const THEMES: { value: Theme; label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ];
 
+/** Saved on the server (the monthly email job reads it), unlike the device preferences above. */
+function MonthlyEmailSwitch() {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    api.settings().then((s) => setOn(s.monthlyEmail), () => setError(true));
+  }, []);
+  const change = (v: boolean) => {
+    setOn(v);
+    api.updateSettings({ monthlyEmail: v }).then((s) => setOn(s.monthlyEmail), () => {
+      setOn(!v);
+      setError(true);
+    });
+  };
+  if (error && on === null) return <span className="font-sans text-xs">Unavailable</span>;
+  return <Switch label="Monthly email" on={on ?? false} disabled={on === null} onChange={change} />;
+}
+
 export function SettingsModal({ prefs, update, hardModeLocked, gameHardMode, userName, onClose }: Props) {
   return (
     <Modal title="Settings" onClose={onClose}>
@@ -63,6 +82,9 @@ export function SettingsModal({ prefs, update, hardModeLocked, gameHardMode, use
       </Row>
       <Row title="High contrast" hint="Blue and orange tiles, easier to tell apart.">
         <Switch label="High contrast" on={prefs.highContrast} onChange={(v) => update({ highContrast: v })} />
+      </Row>
+      <Row title="Monthly email" hint="A roundup of your month and the company leaderboard.">
+        <MonthlyEmailSwitch />
       </Row>
       <Row title="Theme" hint="Light, dark or match your device.">
         <div className="flex overflow-hidden rounded-md border border-q-blue" role="radiogroup" aria-label="Theme">

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { alice, bob, signIn } from './auth';
+import { alice, bob, newUser, signIn } from './auth';
 
 test.describe('signed out', () => {
   test('shows the sign-in button, which opens the login page', async ({ page }) => {
@@ -51,5 +51,19 @@ test.describe('signed in', () => {
       expect(await res.json()).toEqual({ userId: user.userId, name: user.userDetails });
       await context.close();
     }
+  });
+
+  test('the monthly email setting is saved on the server', async ({ page, context }) => {
+    await signIn(context, newUser('settings'));
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Settings' }).click();
+    const toggle = page.getByRole('switch', { name: 'Monthly email' });
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    const saved = page.waitForResponse((r) => r.url().includes('/api/settings') && r.request().method() === 'PUT');
+    await toggle.click();
+    expect((await saved).status()).toBe(200);
+    await page.reload();
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await expect(page.getByRole('switch', { name: 'Monthly email' })).toHaveAttribute('aria-checked', 'false');
   });
 });
