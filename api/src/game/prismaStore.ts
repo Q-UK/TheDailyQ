@@ -1,7 +1,7 @@
 import type { FinishedGame, LeaderboardRow } from '@qualco-wordle/engine';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { decodeColours, encodeColours } from './colours.js';
-import { GuessConflictError, playerName, type GameResult, type PlayerRecord, type UserSettings, type GameStatus, type GameStore, type StoredGame, type StoredGuess, type UserInfo } from './store.js';
+import { GuessConflictError, playerName, type GameResult, type PlayerRecord, type RivalryRecord, type RivalryStatus, type UserSettings, type GameStatus, type GameStore, type StoredGame, type StoredGuess, type UserInfo } from './store.js';
 
 const isUniqueViolation = (e: unknown) => (e as { code?: string } | null)?.code === 'P2002';
 const asDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
@@ -167,5 +167,53 @@ export class PrismaStore implements GameStore {
   async updateSettings(userId: string, settings: Partial<UserSettings>) {
     const u = await this.db.user.update({ where: { id: userId }, data: settings, select: { monthlyEmail: true } });
     return { monthlyEmail: u.monthlyEmail };
+  }
+
+  private static rivalry(r: { id: number; challengerId: string; opponentId: string; status: string; createdAt: Date; startPuzzle: number | null; endPuzzle: number | null }): RivalryRecord {
+    return { id: r.id, challengerId: r.challengerId, opponentId: r.opponentId, status: r.status as RivalryStatus, createdAt: r.createdAt, startPuzzle: r.startPuzzle, endPuzzle: r.endPuzzle };
+  }
+
+  async createRivalry(challengerId: string, opponentId: string) {
+    return PrismaStore.rivalry(await this.db.rivalry.create({ data: { challengerId, opponentId } }));
+  }
+
+  async getRivalry(id: number) {
+    const r = await this.db.rivalry.findUnique({ where: { id } });
+    return r && PrismaStore.rivalry(r);
+  }
+
+  async openRivalries(userId: string) {
+    const rows = await this.db.rivalry.findMany({
+      where: { OR: [{ challengerId: userId }, { opponentId: userId }], status: { in: ['pending', 'active'] } },
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map(PrismaStore.rivalry);
+  }
+
+  async setRivalryStatus(
+    id: number,
+    from: RivalryStatus,
+    to: RivalryStatus,
+    fields: { now: Date; startPuzzle?: number; endPuzzle?: number | null; endedBy?: string },
+  ) {
+    const ending = to === 'ended' || to === 'cancelled';
+    const updated = await this.db.rivalry.updateMany({
+      where: { id, status: from },
+      data: {
+        status: to,
+        ...(from === 'pending' && { respondedAt: fields.now }),
+        ...(fields.startPuzzle !== undefined && { startPuzzle: fields.startPuzzle }),
+        ...(ending && { endedAt: fields.now, endPuzzle: fields.endPuzzle ?? null, endedBy: fields.endedBy ?? null }),
+      },
+    });
+    return updated.count === 1;
+  }
+
+  async gamesForUsers(userIds: string[], from: number, to: number): Promise<GameResult[]> {
+    const games = await this.db.game.findMany({
+      where: { userId: { in: userIds }, puzzleNumber: { gte: from, lte: to }, status: { in: ['won', 'lost'] } },
+      select: { userId: true, puzzleNumber: true, status: true, guessCount: true },
+    });
+    return games.map((g) => ({ userId: g.userId, puzzleNumber: g.puzzleNumber, won: g.status === 'won', guessCount: g.guessCount }));
   }
 }

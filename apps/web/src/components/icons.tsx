@@ -25,6 +25,12 @@ export const MicrosoftLogo = () => (
     <rect x="1" y="11" width="9" height="9" fill="#00a4ef" /><rect x="11" y="11" width="9" height="9" fill="#ffb900" />
   </svg>
 );
+export const RivalsIcon = () => (
+  <svg {...base} aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2" /><path d="M9.5 17.5 21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2" /></svg>
+);
+export const SearchIcon = () => (
+  <svg {...base} aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+);
 export const CloseIcon = () => (
   <svg {...base} aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
 );

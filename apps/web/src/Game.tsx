@@ -4,6 +4,8 @@ import { Board } from './components/Board';
 import { Header } from './components/Header';
 import { HelpModal } from './components/HelpModal';
 import { LeaderboardModal } from './components/LeaderboardModal';
+import { RivalsModal } from './components/RivalsModal';
+import { api } from './lib/api';
 import { Keyboard } from './components/Keyboard';
 import { Button } from './components/Modal';
 import { NoPuzzle } from './components/NoPuzzle';
@@ -13,13 +15,17 @@ import { Toasts, useToasts } from './components/Toasts';
 import { usePrefs } from './lib/prefs';
 import { useGame } from './lib/useGame';
 
-type Panel = 'help' | 'stats' | 'leaderboard' | 'settings' | null;
+type Panel = 'help' | 'stats' | 'leaderboard' | 'rivals' | 'settings' | null;
 const SEEN_HELP = 'dailyq.seenHelp';
 
 export function Game({ principal }: { principal: ClientPrincipal }) {
   const { prefs, update, dark } = usePrefs();
   const { toasts, show } = useToasts();
   const [panel, setPanel] = useState<Panel>(null);
+  const [rivalInvites, setRivalInvites] = useState(0);
+  useEffect(() => {
+    api.rivals().then((r) => setRivalInvites(r.incoming.length), () => {});
+  }, []);
   const openStats = useCallback(() => setPanel('stats'), []);
   const g = useGame({ hardModePref: prefs.hardMode, toast: show, onFinished: openStats });
 
@@ -62,6 +68,8 @@ export function Game({ principal }: { principal: ClientPrincipal }) {
         onHelp={() => setPanel('help')}
         onStats={() => setPanel('stats')}
         onLeaderboard={() => setPanel('leaderboard')}
+        onRivals={() => setPanel('rivals')}
+        rivalInvites={rivalInvites}
         onSettings={() => setPanel('settings')}
       />
       <Toasts toasts={toasts} />
@@ -96,6 +104,7 @@ export function Game({ principal }: { principal: ClientPrincipal }) {
         <StatsModal today={t} game={g.game} highContrast={prefs.highContrast} dark={dark} toast={show} onLeaderboard={() => setPanel('leaderboard')} onClose={() => setPanel(null)} />
       )}
       {panel === 'leaderboard' && <LeaderboardModal onClose={() => setPanel(null)} />}
+      {panel === 'rivals' && <RivalsModal onClose={() => setPanel(null)} onChange={(r) => setRivalInvites(r.incoming.length)} />}
       {panel === 'settings' && (
         <SettingsModal
           prefs={prefs}

@@ -1,5 +1,5 @@
 import type { FinishedGame, LeaderboardRow } from '@qualco-wordle/engine';
-import { GuessConflictError, playerName, type GameResult, type PlayerRecord, type UserSettings, type GameStatus, type GameStore, type StoredGame, type StoredGuess, type UserInfo } from './store.js';
+import { GuessConflictError, playerName, type GameResult, type PlayerRecord, type RivalryRecord, type RivalryStatus, type UserSettings, type GameStatus, type GameStore, type StoredGame, type StoredGuess, type UserInfo } from './store.js';
 
 /** In-memory GameStore for tests. Mirrors the database's unique constraints. */
 export class MemoryStore implements GameStore {
@@ -9,6 +9,7 @@ export class MemoryStore implements GameStore {
   games: StoredGame[] = [];
   settings = new Map<string, UserSettings>();
   monthlyEmails = new Set<string>();
+  rivalries: RivalryRecord[] = [];
 
   async touchUser(user: UserInfo) {
     this.users.set(user.id, user);
@@ -118,5 +119,32 @@ export class MemoryStore implements GameStore {
     const next = { ...(await this.getSettings(userId)), ...settings };
     this.settings.set(userId, next);
     return next;
+  }
+
+  async createRivalry(challengerId: string, opponentId: string): Promise<RivalryRecord> {
+    for (const id of [challengerId, opponentId]) if (!this.users.has(id)) throw new Error(`Foreign key: user ${id} is not saved`);
+    const r: RivalryRecord = { id: this.rivalries.length + 1, challengerId, opponentId, status: 'pending', createdAt: new Date(), startPuzzle: null, endPuzzle: null };
+    this.rivalries.push(r);
+    return { ...r };
+  }
+  async getRivalry(id: number) {
+    const r = this.rivalries.find((x) => x.id === id);
+    return r ? { ...r } : null;
+  }
+  async openRivalries(userId: string) {
+    return this.rivalries
+      .filter((r) => (r.challengerId === userId || r.opponentId === userId) && (r.status === 'pending' || r.status === 'active'))
+      .map((r) => ({ ...r }));
+  }
+  async setRivalryStatus(id: number, from: RivalryStatus, to: RivalryStatus, fields: { startPuzzle?: number; endPuzzle?: number | null }) {
+    const r = this.rivalries.find((x) => x.id === id);
+    if (!r || r.status !== from) return false;
+    r.status = to;
+    if (fields.startPuzzle !== undefined) r.startPuzzle = fields.startPuzzle;
+    if (fields.endPuzzle !== undefined) r.endPuzzle = fields.endPuzzle;
+    return true;
+  }
+  async gamesForUsers(userIds: string[], from: number, to: number) {
+    return (await this.gamesBetween(from, to)).filter((g) => userIds.includes(g.userId));
   }
 }
