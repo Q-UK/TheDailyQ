@@ -26,7 +26,18 @@ export interface UserInfo {
 
 /** The name shown on leaderboards: display name, else the start of the email. */
 export function playerName(user: { email: string; displayName: string | null }): string {
-  return user.displayName?.trim() || user.email.split('@')[0] || 'Player';
+  const name = user.displayName?.trim();
+  if (name && !name.includes('@')) return name;
+  return nameFromEmail(user.email) || 'Player';
+}
+
+/** Best guess at a name when Entra didn't give us one: "james.fraser@x" -> "James Fraser". */
+export function nameFromEmail(email: string): string {
+  return (email.split('@')[0] ?? '')
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
 }
 
 /** A player, for reports and emails. */
@@ -84,7 +95,13 @@ export class GuessConflictError extends Error {}
 
 /** Persistence used by the game service. PrismaStore in Azure, MemoryStore in tests. */
 export interface GameStore {
+  /** Saves the user. A null displayName keeps the one already stored. */
   touchUser(user: UserInfo): Promise<void>;
+  /** The name to show for a user (display name, else a guess from their email). */
+  userName(userId: string): Promise<string | null>;
+  /** Users with no real display name stored, for filling in from the directory. */
+  unnamedUsers(): Promise<{ id: string; email: string }[]>;
+  setDisplayName(userId: string, displayName: string): Promise<void>;
   /** The stored answer for a puzzle, or null if it hasn't been played yet. */
   getPuzzleAnswer(puzzleNumber: number): Promise<string | null>;
   /** Stores the answer; if another request got there first, returns theirs. */

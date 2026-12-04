@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { alice, bob, newUser, signIn } from './auth';
+import { alice, bob, nameFromEmail, newUser, signIn } from './auth';
 
 test.describe('signed out', () => {
   test('shows the sign-in button, which opens the login page', async ({ page }) => {
@@ -35,7 +35,8 @@ test.describe('signed in', () => {
     await expect(page.getByLabel('Keyboard')).toBeVisible();
 
     await page.getByRole('button', { name: 'Settings' }).click();
-    await expect(page.getByRole('dialog')).toContainText(alice.userDetails);
+    // No name claim in the test cookie, so the name is guessed from the email.
+    await expect(page.getByRole('dialog')).toContainText(`Signed in as ${nameFromEmail(alice.userDetails)}`);
     await expect(page.getByRole('link', { name: 'Sign out' })).toBeVisible();
   });
 
@@ -54,7 +55,7 @@ test.describe('signed in', () => {
       const context = await browser.newContext();
       await signIn(context, user);
       const res = await context.request.get('/api/me');
-      expect(await res.json()).toEqual({ userId: user.userId, name: user.userDetails });
+      expect(await res.json()).toEqual({ userId: user.userId, name: nameFromEmail(user.userDetails) });
       await context.close();
     }
   });

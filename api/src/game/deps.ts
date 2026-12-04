@@ -1,6 +1,7 @@
 import { ALLOWED_GUESSES } from '../words/allowed.js';
 import { ANSWERS } from '../words/answers.js';
 import { prisma } from '../lib/db.js';
+import { graphDirectory } from '../lib/directory.js';
 import { makeClock } from './clock.js';
 import { MemoryStore } from './memoryStore.js';
 import { PrismaStore } from './prismaStore.js';
@@ -27,7 +28,7 @@ export function gameDeps(): GameDeps {
     } else {
       store = new PrismaStore(prisma());
     }
-    deps = { store, seed, answers: ANSWERS, allowedGuesses, now: clock.now, clockNote: clock.description };
+    deps = { store, seed, answers: ANSWERS, allowedGuesses, now: clock.now, clockNote: clock.description, directory: graphDirectory(env) };
   }
   return deps;
 }

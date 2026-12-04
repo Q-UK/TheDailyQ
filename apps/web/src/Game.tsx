@@ -23,8 +23,10 @@ export function Game({ principal }: { principal: ClientPrincipal }) {
   const { toasts, show } = useToasts();
   const [panel, setPanel] = useState<Panel>(null);
   const [rivalInvites, setRivalInvites] = useState(0);
+  const [myName, setMyName] = useState<string | null>(null);
   useEffect(() => {
     api.rivals().then((r) => setRivalInvites(r.incoming.length), () => {});
+    api.me().then((m) => setMyName(m.name), () => {});
   }, []);
   const openStats = useCallback(() => setPanel('stats'), []);
   const g = useGame({ hardModePref: prefs.hardMode, toast: show, onFinished: openStats });
@@ -111,7 +113,7 @@ export function Game({ principal }: { principal: ClientPrincipal }) {
           update={update}
           hardModeLocked={g.guesses.length > 0}
           gameHardMode={g.hardMode}
-          userName={principal.userDetails}
+          userName={myName ?? principal.userDetails}
           onClose={() => setPanel(null)}
         />
       )}

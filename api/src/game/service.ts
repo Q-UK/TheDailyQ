@@ -15,6 +15,7 @@ import {
   type Stats,
 } from '@qualco-wordle/engine';
 import { answerFor } from '../lib/answer.js';
+import type { Directory } from '../lib/directory.js';
 import type { Principal } from '../lib/principal.js';
 import { GuessConflictError, type GameStatus, type GameStore, type StoredGame, type UserSettings } from './store.js';
 
@@ -36,6 +37,8 @@ export interface GameDeps {
   now: () => Date;
   /** Shown as a banner when a test clock is active (never in production). */
   clockNote?: string;
+  /** Entra lookup for display names the sign-in token didn't include. */
+  directory?: Directory;
 }
 
 export interface GameView {
@@ -54,7 +57,56 @@ export interface TodayView {
   testClock?: string;
 }
 
-const userInfo = (p: Principal) => ({ id: p.userId, email: p.userDetails, displayName: p.name });
+/** Directory lookups per user, so Graph is asked at most once a day per user (once an hour after a miss). */
+const looked = new Map<string, number>();
+const LOOKUP_HIT_MS = 24 * 3600_000;
+const LOOKUP_MISS_MS = 3600_000;
+
+async function directoryName(deps: GameDeps, userId: string): Promise<string | null> {
+  if (!deps.directory || (looked.get(userId) ?? 0) > deps.now().getTime()) return null;
+  try {
+    const name = (await deps.directory.displayNames([userId])).get(userId.toLowerCase()) ?? null;
+    looked.set(userId, deps.now().getTime() + (name ? LOOKUP_HIT_MS : LOOKUP_MISS_MS));
+    return name;
+  } catch (e) {
+    looked.set(userId, deps.now().getTime() + LOOKUP_MISS_MS);
+    console.warn(`Directory lookup failed: ${(e as Error).message}`);
+    return null;
+  }
+}
+
+/** For tests. */
+export function resetDirectoryCache() {
+  looked.clear();
+}
+
+/** Saves the signed-in user, with their full name from the token or, failing that, from Entra. */
+export async function touch(deps: GameDeps, p: Principal) {
+  const displayName = p.name ?? (await directoryName(deps, p.userId));
+  await deps.store.touchUser({ id: p.userId, email: p.userDetails, displayName });
+}
+
+/** The signed-in user's name as other players see it. */
+export async function getMe(deps: GameDeps, p: Principal) {
+  await touch(deps, p);
+  return { userId: p.userId, name: (await deps.store.userName(p.userId)) ?? p.userDetails };
+}
+
+/** Fills in names for players saved without one (e.g. before names were looked up). */
+export async function refreshNames(deps: GameDeps) {
+  if (!deps.directory) throw new GameError(503, 'not_configured', 'AAD_CLIENT_ID, AAD_CLIENT_SECRET and AAD_TENANT_ID must be set');
+  const users = await deps.store.unnamedUsers();
+  const names = await deps.directory.displayNames(users.map((u) => u.id));
+  let updated = 0;
+  for (const u of users) {
+    const name = names.get(u.id.toLowerCase());
+    if (name) {
+      await deps.store.setDisplayName(u.id, name);
+      updated++;
+    }
+  }
+  return { unnamed: users.length, updated };
+}
 
 async function answerForPuzzle(deps: GameDeps, puzzleNumber: number): Promise<string> {
   const stored = await deps.store.getPuzzleAnswer(puzzleNumber);
@@ -77,7 +129,7 @@ async function view(deps: GameDeps, game: StoredGame | null): Promise<GameView |
 }
 
 export async function getToday(deps: GameDeps, user: Principal): Promise<TodayView> {
-  await deps.store.touchUser(userInfo(user));
+  await touch(deps, user);
   const t = today(deps.now());
   const game = t.puzzleNumber === null ? null : await deps.store.getGame(user.userId, t.puzzleNumber);
   return {
@@ -114,7 +166,7 @@ export async function submitGuess(
     throw new GameError(422, 'not_a_word', 'Not in word list');
   }
 
-  await deps.store.touchUser(userInfo(user));
+  await touch(deps, user);
   // Fixes the answer (and saves the Puzzle row) before the game is created: Game has a
   // foreign key to Puzzle. The answer is only sent to the client once the game is over.
   const answer = await answerForPuzzle(deps, t.puzzleNumber);
@@ -153,7 +205,7 @@ export async function getStats(deps: GameDeps, user: Principal): Promise<Stats> 
 }
 
 export async function getSettings(deps: GameDeps, user: Principal) {
-  await deps.store.touchUser(userInfo(user));
+  await touch(deps, user);
   return deps.store.getSettings(user.userId);
 }
 
@@ -167,7 +219,7 @@ export async function updateSettings(deps: GameDeps, user: Principal, body: Reco
     changes[key] = body[key];
   }
   if (!Object.keys(changes).length) throw new GameError(400, 'invalid_settings', `Send at least one of ${SETTING_KEYS.join(', ')}`);
-  await deps.store.touchUser(userInfo(user));
+  await touch(deps, user);
   return deps.store.updateSettings(user.userId, changes);
 }
 

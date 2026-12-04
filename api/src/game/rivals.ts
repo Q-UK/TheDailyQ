@@ -1,7 +1,7 @@
 import { headToHead, puzzleDate, today, type HeadToHead } from '@qualco-wordle/engine';
 import { createHmac } from 'node:crypto';
 import type { Principal } from '../lib/principal.js';
-import { GameError, type GameDeps } from './service.js';
+import { GameError, touch, type GameDeps } from './service.js';
 import type { RivalryRecord } from './store.js';
 
 /** Most pending + active rivalries a player can have at once. */
@@ -15,7 +15,6 @@ export function playerHandle(seed: string, userId: string): string {
   return createHmac('sha256', seed).update(`player:${userId}`).digest('base64url').slice(0, 22);
 }
 
-const userInfo = (p: Principal) => ({ id: p.userId, email: p.userDetails, displayName: p.name });
 const otherSide = (r: RivalryRecord, me: string) => (r.challengerId === me ? r.opponentId : r.challengerId);
 
 export interface PlayerMatch {
@@ -42,7 +41,7 @@ export async function searchPlayers(deps: GameDeps, user: Principal, q: string |
 
 export async function inviteRival(deps: GameDeps, user: Principal, handle: unknown): Promise<{ id: number }> {
   if (typeof handle !== 'string' || !handle) throw new GameError(400, 'invalid_handle', 'Choose a player to challenge');
-  await deps.store.touchUser(userInfo(user));
+  await touch(deps, user);
   const [players, open] = await Promise.all([deps.store.players(), deps.store.openRivalries(user.userId)]);
   const target = players.find((p) => playerHandle(deps.seed, p.id) === handle);
   if (!target) throw new GameError(404, 'player_not_found', 'That player could not be found');

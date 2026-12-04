@@ -1,4 +1,6 @@
 import { app } from '@azure/functions';
+import { gameDeps } from '../game/deps.js';
+import { getMe } from '../game/service.js';
 import { getPrincipal } from '../lib/principal.js';
 
 app.http('me', {
@@ -8,6 +10,6 @@ app.http('me', {
   handler: async (req) => {
     const user = getPrincipal(req);
     if (!user) return { status: 401 };
-    return { jsonBody: { userId: user.userId, name: user.name ?? user.userDetails } };
+    return { jsonBody: await getMe(gameDeps(), user) };
   },
 });

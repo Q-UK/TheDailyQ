@@ -17,6 +17,22 @@ export class PrismaStore implements GameStore {
     });
   }
 
+  async userName(userId: string) {
+    const u = await this.db.user.findUnique({ where: { id: userId }, select: { email: true, displayName: true } });
+    return u ? playerName(u) : null;
+  }
+
+  async unnamedUsers() {
+    return this.db.user.findMany({
+      where: { OR: [{ displayName: null }, { displayName: '' }, { displayName: { contains: '@' } }] },
+      select: { id: true, email: true },
+    });
+  }
+
+  async setDisplayName(userId: string, displayName: string) {
+    await this.db.user.updateMany({ where: { id: userId }, data: { displayName } });
+  }
+
   async getPuzzleAnswer(puzzleNumber: number) {
     return (await this.db.puzzle.findUnique({ where: { number: puzzleNumber } }))?.answer ?? null;
   }

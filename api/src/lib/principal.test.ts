@@ -45,4 +45,22 @@ describe('getPrincipal', () => {
     const p = getPrincipal(req(encode({ userId: 'swa-id', userRoles: ['authenticated'] })));
     expect(p?.userId).toBe('swa-id');
   });
+
+  const withClaims = (claims: { typ: string; val: string }[]) =>
+    getPrincipal(req(encode({ userId: 'x', userDetails: 'jo@qualco.co.uk', userRoles: ['authenticated'], claims })));
+
+  it('reads the name from the long-form claim, or given and family names', () => {
+    expect(withClaims([{ typ: 'http://schemas.microsoft.com/identity/claims/displayname', val: 'Jo Bloggs' }])?.name).toBe('Jo Bloggs');
+    expect(
+      withClaims([
+        { typ: 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname', val: 'Jo' },
+        { typ: 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname', val: 'Bloggs' },
+      ])?.name,
+    ).toBe('Jo Bloggs');
+  });
+
+  it('never uses an email or UPN as the name', () => {
+    expect(withClaims([{ typ: 'name', val: 'jo@qualco.co.uk' }])?.name).toBeNull();
+    expect(withClaims([])?.name).toBeNull();
+  });
 });

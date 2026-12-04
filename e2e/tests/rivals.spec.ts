@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { newUser, signIn } from './auth';
+import { newUser, signIn, nameFromEmail } from './auth';
 import { afterReveal, guess, todaysPuzzle, wrongGuesses } from './game';
 
 test('challenge a colleague, they accept, and the head-to-head is scored', async ({ browser }) => {
@@ -20,18 +20,18 @@ test('challenge a colleague, they accept, and the head-to-head is scored', async
   await annPage.getByRole('button', { name: 'Rivals', exact: true }).click();
   const annRivals = annPage.getByRole('dialog', { name: 'Rivals' });
   await annRivals.getByLabel('Search colleagues').fill(bob.userId);
-  const result = annRivals.getByRole('list', { name: 'Search results' }).getByRole('listitem').filter({ hasText: bob.userId });
+  const result = annRivals.getByRole('list', { name: 'Search results' }).getByRole('listitem').filter({ hasText: nameFromEmail(bob.userDetails) });
   await result.getByRole('button', { name: 'Challenge' }).click();
-  await expect(annRivals.getByTestId('outgoing')).toContainText(bob.userId);
+  await expect(annRivals.getByTestId('outgoing')).toContainText(nameFromEmail(bob.userDetails));
   await annPage.keyboard.press('Escape');
 
   // Bob sees the invite (dot on the button) and accepts.
   await bobPage.reload();
   await bobPage.getByRole('button', { name: 'Rivals (1 new invite)' }).click();
   const bobRivals = bobPage.getByRole('dialog', { name: 'Rivals' });
-  await expect(bobRivals.getByTestId('invite')).toContainText(ann.userId);
+  await expect(bobRivals.getByTestId('invite')).toContainText(nameFromEmail(ann.userDetails));
   await bobRivals.getByRole('button', { name: 'Accept' }).click();
-  await expect(bobRivals.getByTestId('rival')).toContainText(`You vs ${ann.userId}`);
+  await expect(bobRivals.getByTestId('rival')).toContainText(`You vs ${nameFromEmail(ann.userDetails)}`);
   await bobPage.keyboard.press('Escape');
 
   // Both play: Ann in one guess (6 points), Bob in two (5).

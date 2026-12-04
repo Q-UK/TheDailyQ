@@ -90,6 +90,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   today: () => call<Today>('/api/today'),
+  me: () => call<{ userId: string; name: string }>('/api/me'),
   stats: () => call<Stats>('/api/stats'),
   settings: () => call<UserSettings>('/api/settings'),
   rivals: () => call<Rivals>('/api/rivals'),

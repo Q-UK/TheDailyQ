@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { newUser, signIn } from './auth';
+import { newUser, signIn, nameFromEmail } from './auth';
 import { afterReveal, guess, todaysPuzzle, wrongGuesses } from './game';
 
 // Other tests share the in-memory store, so assertions look at specific rows, not the whole board.
@@ -23,7 +23,7 @@ test('leaderboard ranks finished games and highlights you', async ({ browser }) 
   await page.goto('/');
   await page.getByRole('button', { name: 'Leaderboard' }).click();
   const board = page.getByRole('dialog', { name: 'Leaderboard' });
-  await expect(board.getByRole('listitem').filter({ hasText: rival.userId })).toContainText('1/6');
+  await expect(board.getByRole('listitem').filter({ hasText: nameFromEmail(rival.userDetails) })).toContainText('1/6');
   await expect(board).not.toContainText(puzzle.answer);
   await expect(board.getByTestId('leaderboard-me')).toHaveCount(0);
   await page.keyboard.press('Escape');
