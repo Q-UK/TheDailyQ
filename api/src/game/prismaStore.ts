@@ -1,3 +1,4 @@
+import { isRealName } from '../lib/names.js';
 import type { FinishedGame, LeaderboardRow } from '@qualco-wordle/engine';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { decodeColours, encodeColours } from './colours.js';
@@ -23,10 +24,8 @@ export class PrismaStore implements GameStore {
   }
 
   async unnamedUsers() {
-    return this.db.user.findMany({
-      where: { OR: [{ displayName: null }, { displayName: '' }, { displayName: { contains: '@' } }] },
-      select: { id: true, email: true },
-    });
+    const users = await this.db.user.findMany({ select: { id: true, email: true, displayName: true } });
+    return users.filter((u) => !isRealName(u.displayName, u.email)).map((u) => ({ id: u.id, email: u.email }));
   }
 
   async setDisplayName(userId: string, displayName: string) {

@@ -59,6 +59,17 @@ describe('getPrincipal', () => {
     ).toBe('Jo Bloggs');
   });
 
+  it('skips a bare username in the name claim and uses given and family names instead', () => {
+    expect(
+      withClaims([
+        { typ: 'name', val: 'JO' },
+        { typ: 'given_name', val: 'Jo' },
+        { typ: 'family_name', val: 'Bloggs' },
+      ])?.name,
+    ).toBe('Jo Bloggs');
+    expect(withClaims([{ typ: 'name', val: 'jo' }])?.name).toBeNull();
+  });
+
   it('never uses an email or UPN as the name', () => {
     expect(withClaims([{ typ: 'name', val: 'jo@qualco.co.uk' }])?.name).toBeNull();
     expect(withClaims([])?.name).toBeNull();

@@ -1,4 +1,5 @@
 import type { HttpRequest } from '@azure/functions';
+import { isRealName } from './names.js';
 
 export interface Principal {
   /** Stable user key. Entra object ID (oid) when present, else SWA's userId. */
@@ -23,11 +24,6 @@ const NAME_CLAIMS = ['name', 'http://schemas.microsoft.com/identity/claims/displ
 const GIVEN_CLAIMS = ['given_name', 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname'];
 const FAMILY_CLAIMS = ['family_name', 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname'];
 
-/** A real name, not a UPN or email (Entra puts the UPN in some "name" claims). */
-const asName = (v: string | null | undefined) => {
-  const t = v?.trim();
-  return t && !t.includes('@') ? t : null;
-};
 
 /**
  * Reads the user from the SWA `x-ms-client-principal` header.
@@ -55,9 +51,11 @@ export function getPrincipal(req: Pick<HttpRequest, 'headers'>): Principal | nul
   return {
     userId,
     userDetails: raw.userDetails ?? '',
+    // The first candidate that is a real name (not the email or bare username).
     name:
-      asName(claim(NAME_CLAIMS)) ??
-      asName([claim(GIVEN_CLAIMS), claim(FAMILY_CLAIMS)].filter(Boolean).join(' ')),
+      [claim(NAME_CLAIMS), [claim(GIVEN_CLAIMS), claim(FAMILY_CLAIMS)].filter(Boolean).join(' ')]
+        .map((n) => n?.trim())
+        .find((n): n is string => isRealName(n, raw.userDetails ?? '')) ?? null,
     roles,
   };
 }
