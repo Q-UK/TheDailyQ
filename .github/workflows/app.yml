@@ -137,7 +137,8 @@ jobs:
             "DAILY_SEED=preview-not-secret" \
             "TEST_DAY_OFFSET=auto" \
             "AAD_CLIENT_ID=$AUTH_CLIENT_ID" \
-            "AAD_CLIENT_SECRET=${{ secrets.AUTH_CLIENT_SECRET }}" -o none
+            "AAD_CLIENT_SECRET=${{ secrets.AUTH_CLIENT_SECRET }}" \
+            "AAD_TENANT_ID=${{ secrets.AZURE_TENANT_ID }}" -o none
       # Redirect URIs on the sign-in app are managed by hand, not by this pipeline.
       - name: Show the sign-in callback to register
         if: github.event_name == 'pull_request'
@@ -235,7 +236,9 @@ jobs:
             "DAILY_SEED=beta-not-secret" \
             "TEST_DAY_OFFSET=14" \
             "AAD_CLIENT_ID=$AUTH_CLIENT_ID" \
-            "AAD_CLIENT_SECRET=${{ secrets.AUTH_CLIENT_SECRET }}" -o none
+            "AAD_CLIENT_SECRET=${{ secrets.AUTH_CLIENT_SECRET }}" \
+            "AAD_TENANT_ID=${{ secrets.AZURE_TENANT_ID }}" \
+            "JOBS_KEY=${{ secrets.JOBS_KEY }}" -o none
       - name: Show the beta link
         run: |
           host=$(echo "${{ steps.swa.outputs.static_web_app_url }}" | sed -E 's#https?://##; s#/.*##')
