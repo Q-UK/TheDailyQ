@@ -6,7 +6,7 @@ import type { JobConfig } from './config.js';
 import { renderMonthlyEmail } from './emailTemplate.js';
 import { buildMonthlyReport, firstName, type PlayerReport } from './monthlyReport.js';
 import { sendEmail } from './sendgrid.js';
-import { reminderMessage, type ReminderInput } from './teamsCard.js';
+import { launchMessage, reminderMessage, type ReminderInput } from './teamsCard.js';
 
 const CONCURRENCY = 8;
 
@@ -56,29 +56,42 @@ export async function runReminder(deps: GameDeps, cfg: JobConfig): Promise<JobRe
   const shared = await buildReminder(deps, cfg);
   if (!shared) return { skipped: 'No puzzle today' };
   const t = today(deps.now());
-  const activeSince = new Date(deps.now().getTime() - ACTIVE_DAYS * 86_400_000);
-  const recipients = await deps.store.reminderRecipients(shared.puzzleNumber, activeSince);
+  const launchDay = shared.puzzleNumber === 1;
+  // On launch day nobody has a history yet, so everyone with the app is told (except anyone who already played or opted out).
+  const activeSince = launchDay ? new Date(0) : new Date(deps.now().getTime() - ACTIVE_DAYS * 86_400_000);
+  const recipients: ReminderRecipient[] = await deps.store.reminderRecipients(shared.puzzleNumber, activeSince);
+  if (launchDay) {
+    for (const c of await deps.store.newcomerConversations()) {
+      recipients.push({ userId: '', name: '', conversationId: c.conversationId, serviceUrl: c.serviceUrl, aadObjectId: c.aadObjectId });
+    }
+  }
 
   let sent = 0;
   let removed = 0;
   const failed: string[] = [];
   const sendOne = async (r: ReminderRecipient) => {
     try {
-      const playStreak = streaks(await deps.store.finishedGames(r.userId), t.latestPuzzleNumber, true).currentPlay;
-      await sendToConversation(bot, cfg.fetch, r.serviceUrl, r.conversationId, reminderMessage({ ...shared, firstName: firstName(r.name), playStreak }));
+      const message = launchDay
+        ? launchMessage({ appUrl: cfg.appUrl, firstName: r.name ? firstName(r.name) : null, players: shared.players })
+        : reminderMessage({
+            ...shared,
+            firstName: firstName(r.name),
+            playStreak: streaks(await deps.store.finishedGames(r.userId), t.latestPuzzleNumber, true).currentPlay,
+          });
+      await sendToConversation(bot, cfg.fetch, r.serviceUrl, r.conversationId, message);
       sent++;
     } catch (e) {
       if (e instanceof TeamsSendError && e.gone) {
         await deps.store.deleteTeamsConversation(r.aadObjectId);
         removed++;
-      } else failed.push(`${r.userId}: ${(e as Error).message}`);
+      } else failed.push(`${r.userId || r.aadObjectId}: ${(e as Error).message}`);
     }
   };
   for (let i = 0; i < recipients.length; i += CONCURRENCY) {
     await Promise.all(recipients.slice(i, i + CONCURRENCY).map(sendOne));
   }
 
-  const result = { puzzleNumber: shared.puzzleNumber, recipients: recipients.length, sent, removed, failed: failed.length };
+  const result = { puzzleNumber: shared.puzzleNumber, ...(launchDay && { launch: true }), recipients: recipients.length, sent, removed, failed: failed.length };
   if (failed.length) throw new Error(`Teams reminder: ${failed.length} failed (${JSON.stringify(result)}): ${failed.slice(0, 3).join('; ')}`);
   return result;
 }

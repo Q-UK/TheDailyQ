@@ -6,3 +6,4 @@ export * from './points';
 export * from './stats';
 export * from './leaderboard';
 export * from './rivals';
+export * from './recap';

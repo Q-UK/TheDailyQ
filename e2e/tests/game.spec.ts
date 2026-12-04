@@ -28,6 +28,12 @@ test.describe('playing a game', () => {
     await expect(page.getByTestId('win-streak')).toHaveText(/1/);
     await expect(stats).toContainText('+4'); // 3 guesses = 4 points
 
+    // How today went across the company, shown only after finishing.
+    const recap = page.getByTestId('day-recap');
+    await expect(recap).toContainText('Today at Qualco');
+    await expect(recap).toContainText(/\d+ of \d+ players? solved it/);
+    await expect(recap).not.toContainText(puzzle.answer.toUpperCase());
+
     await stats.getByRole('button', { name: /Share/ }).click();
     const text = await page.evaluate(() => navigator.clipboard.readText());
     expect(text.split('\n')[0]).toBe(`The Daily Q #${puzzle.number} 3/6`);

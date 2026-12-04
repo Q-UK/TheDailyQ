@@ -203,6 +203,15 @@ export class PrismaStore implements GameStore {
     return u?.id ?? null;
   }
 
+  async newcomerConversations(): Promise<TeamsConversationRef[]> {
+    const [refs, users] = await Promise.all([this.db.teamsConversation.findMany(), this.db.user.findMany({ select: { id: true, email: true } })]);
+    const ids = new Set(users.map((u) => u.id));
+    const emails = new Set(users.map((u) => u.email.toLowerCase()));
+    return refs
+      .filter((r) => !ids.has(r.aadObjectId) && !(r.email && emails.has(r.email.toLowerCase())))
+      .map((r) => ({ aadObjectId: r.aadObjectId, email: r.email, conversationId: r.conversationId, serviceUrl: r.serviceUrl }));
+  }
+
   async reminderRecipients(puzzleNumber: number, activeSince: Date): Promise<ReminderRecipient[]> {
     const [refs, users] = await Promise.all([
       this.db.teamsConversation.findMany(),

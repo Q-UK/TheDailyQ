@@ -1,6 +1,6 @@
 import { app } from '@azure/functions';
 import { gameDeps } from '../game/deps.js';
-import { getLeaderboard, getSettings, getStats, getToday, submitGuess, updateSettings } from '../game/service.js';
+import { getLeaderboard, getSettings, getRecap, getStats, getToday, submitGuess, updateSettings } from '../game/service.js';
 import { withUser } from '../lib/handler.js';
 
 app.http('today', {
@@ -26,6 +26,13 @@ app.http('stats', {
   authLevel: 'anonymous',
   route: 'stats',
   handler: withUser((user) => getStats(gameDeps(), user)),
+});
+
+app.http('recap', {
+  methods: ['GET'],
+  authLevel: 'anonymous',
+  route: 'recap',
+  handler: withUser((user) => getRecap(gameDeps(), user)),
 });
 
 app.http('leaderboard', {

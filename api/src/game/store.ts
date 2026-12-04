@@ -156,4 +156,6 @@ export interface GameStore {
   /** The player behind a Teams account (by object ID, else email), or null if they've never played. */
   findUserForTeams(aadObjectId: string, email: string | null): Promise<string | null>;
   reminderRecipients(puzzleNumber: number, activeSince: Date): Promise<ReminderRecipient[]>;
+  /** People with the Teams app who have never played (no matching user). */
+  newcomerConversations(): Promise<TeamsConversationRef[]>;
 }
