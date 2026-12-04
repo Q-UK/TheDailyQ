@@ -49,6 +49,18 @@ export interface UserSettings {
   monthlyEmail: boolean;
 }
 
+export type RivalryStatus = 'pending' | 'active' | 'declined' | 'cancelled' | 'ended';
+
+export interface RivalryRecord {
+  id: number;
+  challengerId: string;
+  opponentId: string;
+  status: RivalryStatus;
+  createdAt: Date;
+  startPuzzle: number | null;
+  endPuzzle: number | null;
+}
+
 /** Thrown by addGuess when another request already saved that guess position. */
 export class GuessConflictError extends Error {}
 
@@ -88,4 +100,19 @@ export interface GameStore {
   releaseMonthlyEmail(month: string, userId: string): Promise<void>;
   getSettings(userId: string): Promise<UserSettings>;
   updateSettings(userId: string, settings: Partial<UserSettings>): Promise<UserSettings>;
+
+  // ---- Rivals ----
+  createRivalry(challengerId: string, opponentId: string): Promise<RivalryRecord>;
+  getRivalry(id: number): Promise<RivalryRecord | null>;
+  /** Pending and active rivalries the user is part of. */
+  openRivalries(userId: string): Promise<RivalryRecord[]>;
+  /** Moves a rivalry from one status to another; false if it was no longer in `from`. */
+  setRivalryStatus(
+    id: number,
+    from: RivalryStatus,
+    to: RivalryStatus,
+    fields: { now: Date; startPuzzle?: number; endPuzzle?: number | null; endedBy?: string },
+  ): Promise<boolean>;
+  /** Finished games of the given players for puzzles from..to. */
+  gamesForUsers(userIds: string[], from: number, to: number): Promise<GameResult[]>;
 }

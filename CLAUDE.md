@@ -44,6 +44,7 @@ A daily five-letter word game for Qualco UK staff, in the style of Wordle. Playe
 - Leaderboard periods (London time): day = today's puzzle (or the last one on days off), week = Monday–Sunday, month = calendar month, all = since launch. Ranked by total points; equal points share a rank. Only finished games count; other players' IDs and emails are never sent to the client.
 - Department leagues: **average points per player**, counting only players who played. Department comes from Graph `/me?$select=department`, refreshed at sign-in.
 - Achievements/badges (e.g. streaks, solved in 2) and a monthly winner kept in a winners table.
+- **Rivals**: ongoing head-to-head between two players; one invites, the other must accept (or decline; the inviter can cancel; either can end it). Counting starts with the puzzle on the day it's accepted (the next one on a day off). Each puzzle day the higher score wins the day; days neither played are skipped; today counts once both have finished. Up to 10 open rivalries and invites each. Players are found by name search and invited by an opaque HMAC handle, so user IDs never reach the client.
 - Colleagues' emoji grids for today are visible only after you finish today's game.
 
 ## Security rules (must not be broken)

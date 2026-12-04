@@ -12,17 +12,19 @@ datasource db {
 
 /// A player. id is the Entra object ID (oid) from the SWA client principal.
 model User {
-  id            String         @id @db.NVarChar(64)
-  email         String         @db.NVarChar(320)
-  displayName   String?        @db.NVarChar(200)
-  department    String?        @db.NVarChar(200)
-  hardMode      Boolean        @default(false)
+  id             String         @id @db.NVarChar(64)
+  email          String         @db.NVarChar(320)
+  displayName    String?        @db.NVarChar(200)
+  department     String?        @db.NVarChar(200)
+  hardMode       Boolean        @default(false)
   /// Receives the monthly roundup email (Settings > Monthly email).
-  monthlyEmail  Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  lastSeenAt    DateTime       @default(now())
-  games         Game[]
-  monthlyEmails MonthlyEmail[]
+  monthlyEmail   Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+  lastSeenAt     DateTime       @default(now())
+  games          Game[]
+  monthlyEmails  MonthlyEmail[]
+  rivalsSent     Rivalry[]      @relation("challenger")
+  rivalsReceived Rivalry[]      @relation("opponent")
 }
 
 /// One row per puzzle, written the first time it is played. Storing the
@@ -83,4 +85,27 @@ model MonthlyEmail {
   user   User     @relation(fields: [userId], references: [id])
 
   @@id([month, userId])
+}
+
+/// A head-to-head between two players. One invites, the other must accept.
+/// Each puzzle day from startPuzzle, whoever scores more wins the day.
+model Rivalry {
+  id           Int       @id @default(autoincrement())
+  challengerId String    @db.NVarChar(64)
+  opponentId   String    @db.NVarChar(64)
+  /// 'pending' | 'active' | 'declined' | 'cancelled' | 'ended'
+  status       String    @default("pending") @db.VarChar(10)
+  createdAt    DateTime  @default(now())
+  respondedAt  DateTime?
+  /// First puzzle that counts (set on accept).
+  startPuzzle  Int?
+  endedAt      DateTime?
+  /// Last puzzle that counts (set when ended).
+  endPuzzle    Int?
+  endedBy      String?   @db.NVarChar(64)
+  challenger   User      @relation("challenger", fields: [challengerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  opponent     User      @relation("opponent", fields: [opponentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([challengerId, status])
+  @@index([opponentId, status])
 }

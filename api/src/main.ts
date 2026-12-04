@@ -2,3 +2,4 @@
 import './functions/me.js';
 import './functions/game.js';
 import './functions/jobs.js';
+import './functions/rivals.js';

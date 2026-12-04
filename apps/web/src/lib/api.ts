@@ -47,6 +47,27 @@ export interface UserSettings {
   monthlyEmail: boolean;
 }
 
+export interface HeadToHead {
+  won: number;
+  drawn: number;
+  lost: number;
+  myPoints: number;
+  theirPoints: number;
+  recent: { puzzleNumber: number; result: 'won' | 'drawn' | 'lost'; mine: number; theirs: number }[];
+}
+
+export interface Rivals {
+  rivals: { id: number; name: string; since: string; record: HeadToHead; todayPending: boolean }[];
+  incoming: { id: number; name: string; createdAt: string }[];
+  outgoing: { id: number; name: string; createdAt: string }[];
+}
+
+export interface PlayerMatch {
+  name: string;
+  handle: string;
+  status: 'active' | 'invited' | 'invited_you' | null;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -70,6 +91,11 @@ export const api = {
   today: () => call<Today>('/api/today'),
   stats: () => call<Stats>('/api/stats'),
   settings: () => call<UserSettings>('/api/settings'),
+  rivals: () => call<Rivals>('/api/rivals'),
+  players: (q: string) => call<PlayerMatch[]>(`/api/players?q=${encodeURIComponent(q)}`),
+  challenge: (handle: string) => call<{ id: number }>('/api/rivals', { method: 'POST', body: JSON.stringify({ handle }) }),
+  rivalAction: (id: number, action: 'accept' | 'decline' | 'cancel' | 'end') =>
+    call<{ status: string }>(`/api/rivals/${id}/${action}`, { method: 'POST' }),
   updateSettings: (s: UserSettings) => call<UserSettings>('/api/settings', { method: 'PUT', body: JSON.stringify(s) }),
   leaderboard: (range: LeaderboardRange) => call<Leaderboard>(`/api/leaderboard?range=${range}&scope=company`),
   guess: (guess: string, hardMode: boolean) =>
