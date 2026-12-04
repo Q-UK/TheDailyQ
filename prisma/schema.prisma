@@ -19,6 +19,8 @@ model User {
   hardMode      Boolean        @default(false)
   /// Receives the monthly roundup email (Settings > Monthly email).
   monthlyEmail  Boolean        @default(true)
+  /// Receives the lunchtime Teams reminder (Settings, or reply "stop" to the bot).
+  teamsReminder Boolean        @default(true)
   createdAt     DateTime       @default(now())
   lastSeenAt    DateTime       @default(now())
   games         Game[]
@@ -83,4 +85,17 @@ model MonthlyEmail {
   user   User     @relation(fields: [userId], references: [id])
 
   @@id([month, userId])
+}
+
+/// The Teams bot's 1:1 chat with a person, saved when the app is installed for them.
+/// Keyed by Entra object ID; email is a fallback for matching to User.
+model TeamsConversation {
+  aadObjectId    String   @id @db.NVarChar(64)
+  email          String?  @db.NVarChar(320)
+  conversationId String   @db.NVarChar(400)
+  serviceUrl     String   @db.NVarChar(400)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([email])
 }

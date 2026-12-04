@@ -47,6 +47,24 @@ export interface GameResult {
 
 export interface UserSettings {
   monthlyEmail: boolean;
+  teamsReminder: boolean;
+}
+
+/** The Teams bot's 1:1 chat with a person. */
+export interface TeamsConversationRef {
+  aadObjectId: string;
+  email: string | null;
+  conversationId: string;
+  serviceUrl: string;
+}
+
+/** Someone to remind: opted in, recently active, hasn't started today's puzzle, has the app. */
+export interface ReminderRecipient {
+  userId: string;
+  name: string;
+  conversationId: string;
+  serviceUrl: string;
+  aadObjectId: string;
 }
 
 /** Thrown by addGuess when another request already saved that guess position. */
@@ -88,4 +106,11 @@ export interface GameStore {
   releaseMonthlyEmail(month: string, userId: string): Promise<void>;
   getSettings(userId: string): Promise<UserSettings>;
   updateSettings(userId: string, settings: Partial<UserSettings>): Promise<UserSettings>;
+
+  // ---- Teams bot ----
+  saveTeamsConversation(ref: TeamsConversationRef): Promise<void>;
+  deleteTeamsConversation(aadObjectId: string): Promise<void>;
+  /** The player behind a Teams account (by object ID, else email), or null if they've never played. */
+  findUserForTeams(aadObjectId: string, email: string | null): Promise<string | null>;
+  reminderRecipients(puzzleNumber: number, activeSince: Date): Promise<ReminderRecipient[]>;
 }

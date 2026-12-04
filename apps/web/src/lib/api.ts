@@ -45,6 +45,7 @@ export interface Leaderboard {
 
 export interface UserSettings {
   monthlyEmail: boolean;
+  teamsReminder: boolean;
 }
 
 export class ApiError extends Error {
@@ -70,7 +71,7 @@ export const api = {
   today: () => call<Today>('/api/today'),
   stats: () => call<Stats>('/api/stats'),
   settings: () => call<UserSettings>('/api/settings'),
-  updateSettings: (s: UserSettings) => call<UserSettings>('/api/settings', { method: 'PUT', body: JSON.stringify(s) }),
+  updateSettings: (s: Partial<UserSettings>) => call<UserSettings>('/api/settings', { method: 'PUT', body: JSON.stringify(s) }),
   leaderboard: (range: LeaderboardRange) => call<Leaderboard>(`/api/leaderboard?range=${range}&scope=company`),
   guess: (guess: string, hardMode: boolean) =>
     call<GuessResult>('/api/guess', { method: 'POST', body: JSON.stringify({ guess, hardMode }) }),

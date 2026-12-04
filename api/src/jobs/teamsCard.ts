@@ -2,6 +2,10 @@ import { MAX_GUESSES } from '@qualco-wordle/engine';
 
 export interface ReminderInput {
   puzzleNumber: number;
+  /** The person being reminded. */
+  firstName: string;
+  /** Their current play streak (consecutive puzzle days played, up to yesterday). */
+  playStreak: number;
   players: number;
   solved: number;
   appUrl: string;
@@ -16,7 +20,13 @@ export interface ReminderInput {
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** Adaptive Card message for a Teams Workflows webhook. */
+function streakLine(n: number) {
+  if (n >= 2) return `🔥 You're on a ${n}-day streak. Play today to keep it going.`;
+  if (n === 1) return '🔥 You played last time. Make it two in a row.';
+  return 'Start a new streak today.';
+}
+
+/** A personal Adaptive Card, sent by the bot in each person's 1:1 chat. */
 export function reminderMessage(r: ReminderInput) {
   const today =
     r.players === 0
@@ -37,13 +47,14 @@ export function reminderMessage(r: ReminderInput) {
           type: 'Column',
           width: 'stretch',
           items: [
-            { type: 'TextBlock', text: `The Daily Q #${r.puzzleNumber} is live`, size: 'Large', weight: 'Bolder', wrap: true },
+            { type: 'TextBlock', text: `Hi ${r.firstName}, The Daily Q #${r.puzzleNumber} is waiting`, size: 'Large', weight: 'Bolder', wrap: true },
             { type: 'TextBlock', text: "Five letters, six guesses. Take a break and play today's word.", wrap: true, spacing: 'None', isSubtle: true },
           ],
         },
       ],
     },
-    { type: 'TextBlock', text: today, wrap: true, spacing: 'Medium' },
+    { type: 'TextBlock', text: streakLine(r.playStreak), wrap: true, spacing: 'Medium', weight: 'Bolder' },
+    { type: 'TextBlock', text: today, wrap: true, spacing: 'Small' },
   ];
 
   const y = r.yesterday;
@@ -64,8 +75,11 @@ export function reminderMessage(r: ReminderInput) {
     );
   }
 
+  body.push({ type: 'TextBlock', text: 'Reply **stop** to turn off these reminders.', wrap: true, size: 'Small', isSubtle: true, spacing: 'Large' });
+
   return {
     type: 'message',
+    summary: `The Daily Q #${r.puzzleNumber} is waiting`,
     attachments: [
       {
         contentType: 'application/vnd.microsoft.card.adaptive',

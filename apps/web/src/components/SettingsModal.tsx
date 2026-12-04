@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { api } from '../lib/api';
+import { api, type UserSettings } from '../lib/api';
 import { logoutUrl } from '../auth';
 import type { Prefs, Theme } from '../lib/prefs';
 import { Modal } from './Modal';
@@ -48,25 +48,31 @@ const THEMES: { value: Theme; label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ];
 
-/** Saved on the server (the monthly email job reads it), unlike the device preferences above. */
-function MonthlyEmailSwitch() {
-  const [on, setOn] = useState<boolean | null>(null);
+/** Saved on the server (the scheduled jobs read them), unlike the device preferences. */
+function useServerSettings() {
+  const [settings, setSettings] = useState<UserSettings | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
-    api.settings().then((s) => setOn(s.monthlyEmail), () => setError(true));
+    api.settings().then(setSettings, () => setError(true));
   }, []);
-  const change = (v: boolean) => {
-    setOn(v);
-    api.updateSettings({ monthlyEmail: v }).then((s) => setOn(s.monthlyEmail), () => {
-      setOn(!v);
+  const change = (key: keyof UserSettings, v: boolean) => {
+    const before = settings;
+    if (before) setSettings({ ...before, [key]: v });
+    api.updateSettings({ [key]: v }).then(setSettings, () => {
+      setSettings(before);
       setError(true);
     });
   };
-  if (error && on === null) return <span className="font-sans text-xs">Unavailable</span>;
-  return <Switch label="Monthly email" on={on ?? false} disabled={on === null} onChange={change} />;
+  return { settings, error, change };
+}
+
+function ServerSwitch({ server, setting, label }: { server: ReturnType<typeof useServerSettings>; setting: keyof UserSettings; label: string }) {
+  if (server.error && !server.settings) return <span className="font-sans text-xs">Unavailable</span>;
+  return <Switch label={label} on={server.settings?.[setting] ?? false} disabled={!server.settings} onChange={(v) => server.change(setting, v)} />;
 }
 
 export function SettingsModal({ prefs, update, hardModeLocked, gameHardMode, userName, onClose }: Props) {
+  const server = useServerSettings();
   return (
     <Modal title="Settings" onClose={onClose}>
       <Row
@@ -84,7 +90,10 @@ export function SettingsModal({ prefs, update, hardModeLocked, gameHardMode, use
         <Switch label="High contrast" on={prefs.highContrast} onChange={(v) => update({ highContrast: v })} />
       </Row>
       <Row title="Monthly email" hint="A roundup of your month and the company leaderboard.">
-        <MonthlyEmailSwitch />
+        <ServerSwitch server={server} setting="monthlyEmail" label="Monthly email" />
+      </Row>
+      <Row title="Teams reminder" hint="A lunchtime message from the Daily Q app in Teams if you haven't played yet.">
+        <ServerSwitch server={server} setting="teamsReminder" label="Teams reminder" />
       </Row>
       <Row title="Theme" hint="Light, dark or match your device.">
         <div className="flex overflow-hidden rounded-md border border-q-blue" role="radiogroup" aria-label="Theme">
