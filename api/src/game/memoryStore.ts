@@ -12,7 +12,19 @@ export class MemoryStore implements GameStore {
   rivalries: RivalryRecord[] = [];
 
   async touchUser(user: UserInfo) {
-    this.users.set(user.id, user);
+    const before = this.users.get(user.id);
+    this.users.set(user.id, { ...user, displayName: user.displayName ?? before?.displayName ?? null });
+  }
+  async userName(userId: string) {
+    const u = this.users.get(userId);
+    return u ? playerName(u) : null;
+  }
+  async unnamedUsers() {
+    return [...this.users.values()].filter((u) => !u.displayName?.trim() || u.displayName.includes('@')).map((u) => ({ id: u.id, email: u.email }));
+  }
+  async setDisplayName(userId: string, displayName: string) {
+    const u = this.users.get(userId);
+    if (u) u.displayName = displayName;
   }
   async getPuzzleAnswer(n: number) {
     return this.puzzles.get(n)?.answer ?? null;

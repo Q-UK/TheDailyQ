@@ -195,7 +195,7 @@ describe('leaderboard', () => {
     const { deps } = setup();
     await play(deps, carol, ['slate', 'slate', 'slate', 'slate', 'slate', 'slate']);
     const board = await getLeaderboard(deps, alice, { range: 'all', scope: 'company' });
-    expect(board.entries).toEqual([{ rank: 1, name: 'carol.smith', points: 0, played: 1, won: 0, averageGuesses: null, me: false }]);
+    expect(board.entries).toEqual([{ rank: 1, name: 'Carol Smith', points: 0, played: 1, won: 0, averageGuesses: null, me: false }]);
     expect(board.me).toBeNull();
   });
 

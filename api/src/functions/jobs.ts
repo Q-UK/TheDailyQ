@@ -1,7 +1,7 @@
 import { app, type HttpRequest, type HttpResponseInit, type InvocationContext } from '@azure/functions';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { gameDeps } from '../game/deps.js';
-import { GameError } from '../game/service.js';
+import { GameError, refreshNames } from '../game/service.js';
 import { jobConfig } from '../jobs/config.js';
 import { previewMonthlyEmail, runMonthlyReport, runReminder } from '../jobs/jobs.js';
 
@@ -41,6 +41,13 @@ app.http('jobMonthlyReport', {
   authLevel: 'anonymous',
   route: 'jobs/monthly-report',
   handler: withJobKey(async (req) => ({ jsonBody: await runMonthlyReport(gameDeps(), jobConfig(), req.query.get('month')) })),
+});
+
+app.http('jobRefreshNames', {
+  methods: ['POST'],
+  authLevel: 'anonymous',
+  route: 'jobs/refresh-names',
+  handler: withJobKey(async () => ({ jsonBody: await refreshNames(gameDeps()) })),
 });
 
 app.http('jobMonthlyPreview', {

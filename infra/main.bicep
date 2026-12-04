@@ -207,6 +207,7 @@ resource swaSettings 'Microsoft.Web/staticSites/config@2024-04-01' = {
   properties: union(swa.listAppSettings().properties, {
     AAD_CLIENT_ID: authClientId
     AAD_CLIENT_SECRET: authClientSecret
+    AAD_TENANT_ID: tenant().tenantId // for Graph name lookups with the sign-in app
     APPLICATIONINSIGHTS_CONNECTION_STRING: appInsights.properties.ConnectionString
     DATABASE_URL: databaseUrl(sql.properties.fullyQualifiedDomainName, dbs[0].name, sqlAppLogin, sqlAppPassword)
     APP_URL: 'https://${swa.properties.defaultHostname}'
