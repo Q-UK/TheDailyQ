@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "version": "1.0.0",
+  "id": "{{BOT_APP_ID}}",
+  "developer": {
+    "name": "Qualco UK",
+    "websiteUrl": "{{APP_URL}}",
+    "privacyUrl": "{{APP_URL}}",
+    "termsOfUseUrl": "{{APP_URL}}"
+  },
+  "name": { "short": "The Daily Q", "full": "The Daily Q" },
+  "description": {
+    "short": "Lunchtime reminders for The Daily Q word game.",
+    "full": "The Daily Q is a daily five-letter word game for Qualco UK staff. This app sends you a personal reminder at lunchtime on puzzle days you haven't played yet, with your streak. Reply stop to turn reminders off, or start to turn them back on."
+  },
+  "icons": { "color": "color.png", "outline": "outline.png" },
+  "accentColor": "#2F5F9A",
+  "bots": [
+    {
+      "botId": "{{BOT_APP_ID}}",
+      "scopes": ["personal"],
+      "supportsFiles": false,
+      "isNotificationOnly": false,
+      "commandLists": [
+        {
+          "scopes": ["personal"],
+          "commands": [
+            { "title": "stop", "description": "Turn off lunchtime reminders" },
+            { "title": "start", "description": "Turn lunchtime reminders back on" },
+            { "title": "help", "description": "What this bot does" }
+          ]
+        }
+      ]
+    }
+  ],
+  "permissions": ["identity"],
+  "validDomains": ["{{APP_HOST}}"]
+}

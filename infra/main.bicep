@@ -35,9 +35,12 @@ param alertEmail string = ''
 @secure()
 param jobsKey string = ''
 
-@description('Teams Workflows webhook URL for the lunchtime reminder.')
+@description('Client ID of the Entra app registration for the Daily Q Teams bot (single tenant). Empty means no bot.')
+param botAppId string = ''
+
+@description('Client secret of the bot app registration.')
 @secure()
-param teamsWebhookUrl string = ''
+param botAppSecret string = ''
 
 @description('SendGrid API key for the monthly email.')
 @secure()
@@ -211,10 +214,42 @@ resource swaSettings 'Microsoft.Web/staticSites/config@2024-04-01' = {
     DATABASE_URL: databaseUrl(sql.properties.fullyQualifiedDomainName, dbs[0].name, sqlAppLogin, sqlAppPassword)
     APP_URL: 'https://${swa.properties.defaultHostname}'
     JOBS_KEY: jobsKey
-    TEAMS_WEBHOOK_URL: teamsWebhookUrl
+    BOT_APP_ID: botAppId
+    BOT_APP_SECRET: botAppSecret
+    BOT_TENANT_ID: tenant().tenantId
     SENDGRID_API_KEY: sendgridApiKey
     MAIL_FROM: mailFrom
   })
+}
+
+// ---------- Teams bot ----------
+// Sends each player a personal lunchtime reminder. Teams calls the API at
+// /api/bot/messages; the app registration itself is created by hand.
+resource bot 'Microsoft.BotService/botServices@2022-09-15' = if (!empty(botAppId)) {
+  name: '${namePrefix}-bot'
+  location: 'global'
+  tags: tags
+  sku: { name: 'F0' }
+  kind: 'azurebot'
+  properties: {
+    displayName: 'The Daily Q'
+    description: 'Lunchtime reminders for The Daily Q'
+    endpoint: 'https://${swa.properties.defaultHostname}/api/bot/messages'
+    msaAppId: botAppId
+    msaAppType: 'SingleTenant'
+    msaAppTenantId: tenant().tenantId
+    disableLocalAuth: false
+  }
+}
+
+resource botTeams 'Microsoft.BotService/botServices/channels@2022-09-15' = if (!empty(botAppId)) {
+  parent: bot
+  name: 'MsTeamsChannel'
+  location: 'global'
+  properties: {
+    channelName: 'MsTeamsChannel'
+    properties: { isEnabled: true }
+  }
 }
 
 // ---------- Scheduled jobs ----------
@@ -222,7 +257,7 @@ resource swaSettings 'Microsoft.Web/staticSites/config@2024-04-01' = {
 // schedule (London time) with the shared key. The API decides whether there's work
 // (e.g. no reminder on bank holidays; the monthly email only on the month's first puzzle day).
 var schedules = [
-  { name: 'reminder', path: 'jobs/reminder', hour: 12, retry: false } // lunchtime Teams post
+  { name: 'reminder', path: 'jobs/reminder', hour: 12, retry: false } // lunchtime Teams messages; a retry could message people twice
   { name: 'monthly-email', path: 'jobs/monthly-report', hour: 9, retry: true } // safe to retry: never sends twice
 ]
 
