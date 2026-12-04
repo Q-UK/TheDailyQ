@@ -19,6 +19,12 @@ test.describe('signed out', () => {
     expect(res.status()).toBe(302);
     expect(res.headers()['location']).toContain('/.auth/login/aad');
   });
+
+  test('the Teams bot endpoint is reachable without signing in, but checks its own token', async ({ request }) => {
+    // Locally there are no bot settings (503); in Azure a call without a Bot Framework token gets 401.
+    const res = await request.post('/api/bot/messages', { data: { type: 'message' }, maxRedirects: 0 });
+    expect([401, 503]).toContain(res.status());
+  });
 });
 
 test.describe('signed in', () => {
@@ -54,7 +60,7 @@ test.describe('signed in', () => {
     }
   });
 
-  test('the monthly email setting is saved on the server', async ({ page, context }) => {
+  test('email and Teams settings are saved on the server', async ({ page, context }) => {
     await signIn(context, newUser('settings'));
     await page.goto('/');
     await page.getByRole('button', { name: 'Settings' }).click();
@@ -66,5 +72,11 @@ test.describe('signed in', () => {
     await page.reload();
     await page.getByRole('button', { name: 'Settings' }).click();
     await expect(page.getByRole('switch', { name: 'Monthly email' })).toHaveAttribute('aria-checked', 'false');
+
+    const teams = page.getByRole('switch', { name: 'Teams reminder' });
+    await expect(teams).toHaveAttribute('aria-checked', 'true');
+    const savedTeams = page.waitForResponse((r) => r.url().includes('/api/settings') && r.request().method() === 'PUT');
+    await teams.click();
+    expect(await (await savedTeams).json()).toEqual({ monthlyEmail: false, teamsReminder: false });
   });
 });

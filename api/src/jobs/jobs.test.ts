@@ -1,13 +1,18 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALLOWED_GUESSES } from '../words/allowed';
 import { ANSWERS } from '../words/answers';
 import type { Principal } from '../lib/principal';
 import { MemoryStore } from '../game/memoryStore';
-import { GameError, getToday, submitGuess, type GameDeps } from '../game/service';
+import { GameError, getToday, submitGuess, updateSettings, type GameDeps } from '../game/service';
 import type { JobConfig } from './config';
 import { escapeHtml, renderMonthlyEmail } from './emailTemplate';
 import { buildMonthlyReport, firstName } from './monthlyReport';
 import { previewMonthlyEmail, runMonthlyReport, runReminder } from './jobs';
+import { resetBotTokenCache } from '../bot/connector';
+
+const SERVICE = 'https://smba.trafficmanager.net/uk/';
+const chat = (store: MemoryStore, id: string) =>
+  store.saveTeamsConversation({ aadObjectId: id, email: `${id}@qualco.co.uk`, conversationId: `a:${id}`, serviceUrl: SERVICE });
 
 const user = (id: string, name: string | null): Principal => ({ userId: id, userDetails: `${id}@qualco.co.uk`, name, roles: ['authenticated'] });
 const ann = user('ann', 'Ann Lee');
@@ -19,19 +24,29 @@ function setup(now: string) {
   const clock = { now: new Date(now) };
   const deps: GameDeps = { store, seed: 'test-seed', answers: ANSWERS, allowedGuesses: new Set(ALLOWED_GUESSES), now: () => clock.now };
   const sent: { url: string; body: any }[] = [];
+  /** Status Teams returns for a conversation ID (default 201). */
+  const teamsStatus = new Map<string, number>();
   const fetchMock = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
-    sent.push({ url: String(url), body: JSON.parse(String(init?.body)) });
+    const u = String(url);
+    if (u.startsWith('https://login.microsoftonline.com/')) return Response.json({ access_token: 'bot-token', expires_in: 3600 });
+    const conv = u.match(/conversations\/([^/]+)\/activities/)?.[1];
+    if (conv) {
+      const status = teamsStatus.get(decodeURIComponent(conv)) ?? 201;
+      if (status < 300) sent.push({ url: u, body: JSON.parse(String(init?.body)) });
+      return new Response(null, { status });
+    }
+    sent.push({ url: u, body: JSON.parse(String(init?.body)) });
     return new Response(null, { status: 202 });
   });
   const cfg: JobConfig = {
     jobsKey: 'k'.repeat(40),
-    teamsWebhookUrl: 'https://teams.example/webhook',
+    bot: { appId: 'bot-app', appSecret: 'bot-secret', tenantId: 'tenant-1' },
     sendgridApiKey: 'SG.test',
     mailFrom: 'thedailyq@qualco.co.uk',
     appUrl: 'https://dailyq.example',
     fetch: fetchMock as unknown as typeof fetch,
   };
-  return { store, deps, clock, cfg, sent, fetchMock };
+  return { store, deps, clock, cfg, sent, fetchMock, teamsStatus };
 }
 
 async function play(deps: GameDeps, u: Principal, words: string[]) {
@@ -40,31 +55,64 @@ async function play(deps: GameDeps, u: Principal, words: string[]) {
 }
 
 describe('Teams reminder', () => {
-  it('posts today’s activity, and yesterday’s word and top players', async () => {
-    const { deps, store, clock, cfg, sent } = setup('2026-12-14T09:00:00Z');
-    store.overrides.set('2026-12-14', 'crane');
-    store.overrides.set('2026-12-15', 'slate');
-    await play(deps, ann, ['crane']);
-    await play(deps, bob, ['slate', 'crane']);
-    clock.now = new Date('2026-12-15T12:00:00Z');
-    await play(deps, cat, ['crane']); // still playing today
+  beforeEach(() => resetBotTokenCache());
 
-    expect(await runReminder(deps, cfg)).toMatchObject({ posted: true, puzzleNumber: 2, players: 1 });
-    expect(sent[0]!.url).toBe(cfg.teamsWebhookUrl);
-    const text = JSON.stringify(sent[0]!.body);
-    expect(text).toContain('The Daily Q #2 is live');
-    expect(text).toContain('1 colleague has played so far');
-    expect(text).toContain('CRANE'); // yesterday's word
-    expect(text).toContain('Ann Lee (1/6)');
-    expect(text).not.toContain('SLATE'); // today's word is never shown
-    expect(sent[0]!.body.attachments[0].contentType).toBe('application/vnd.microsoft.card.adaptive');
+  async function twoDays() {
+    const s = setup('2026-12-14T09:00:00Z');
+    s.store.overrides.set('2026-12-14', 'crane');
+    s.store.overrides.set('2026-12-15', 'slate');
+    await play(s.deps, ann, ['crane']);
+    await play(s.deps, bob, ['slate', 'crane']);
+    await play(s.deps, cat, ['crane']);
+    s.clock.now = new Date('2026-12-15T12:00:00Z');
+    return s;
+  }
+
+  it('messages each person who has not played today, with their streak and yesterday’s word', async () => {
+    const { deps, store, cfg, sent } = await twoDays();
+    for (const id of ['ann', 'bob', 'cat']) await chat(store, id);
+    await play(deps, cat, ['crane']); // cat has started today
+
+    expect(await runReminder(deps, cfg)).toEqual({ puzzleNumber: 2, recipients: 2, sent: 2, removed: 0, failed: 0 });
+    expect(sent.map((m) => m.url).sort()).toEqual([`${SERVICE}v3/conversations/a%3Aann/activities`, `${SERVICE}v3/conversations/a%3Abob/activities`]);
+    const toAnn = JSON.stringify(sent.find((m) => m.url.includes('ann'))!.body);
+    expect(toAnn).toContain('Hi Ann, The Daily Q #2 is waiting');
+    expect(toAnn).toContain('You played last time');
+    expect(toAnn).toContain('1 colleague has played so far');
+    expect(toAnn).toContain('CRANE'); // yesterday's word
+    expect(toAnn).toContain('Reply **stop**');
+    expect(toAnn).not.toContain('SLATE'); // today's word is never shown
   });
 
-  it('skips days without a puzzle, and needs a webhook', async () => {
+  it('skips people who opted out, are inactive or have no Teams chat', async () => {
+    const { deps, store, cfg, sent, clock } = await twoDays();
+    await chat(store, 'ann');
+    await chat(store, 'bob');
+    await store.updateSettings('bob', { teamsReminder: false });
+    expect(await runReminder(deps, cfg)).toMatchObject({ recipients: 1, sent: 1 });
+    expect(sent[0]!.url).toContain('ann');
+
+    // MemoryStore stamps lastSeen with the real clock, so set it to the game clock here.
+    for (const id of ['ann', 'bob']) store.lastSeen.set(id, new Date('2026-12-15T12:00:00Z'));
+    clock.now = new Date('2027-01-25T12:00:00Z'); // over 30 days since anyone played
+    sent.length = 0;
+    expect(await runReminder(deps, cfg)).toMatchObject({ recipients: 0, sent: 0 });
+  });
+
+  it('matches by email when the Teams ID differs, and forgets chats Teams says are gone', async () => {
+    const { deps, store, cfg, teamsStatus } = await twoDays();
+    await store.saveTeamsConversation({ aadObjectId: 'other-id', email: 'ANN@qualco.co.uk', conversationId: 'a:x', serviceUrl: SERVICE });
+    await chat(store, 'bob');
+    teamsStatus.set('a:bob', 403);
+    expect(await runReminder(deps, cfg)).toMatchObject({ recipients: 2, sent: 1, removed: 1, failed: 0 });
+    expect(store.teams.has('bob')).toBe(false);
+  });
+
+  it('skips days without a puzzle, and needs the bot settings', async () => {
     const { deps, cfg, fetchMock } = setup('2026-12-19T12:00:00Z'); // Saturday
     expect(await runReminder(deps, cfg)).toEqual({ skipped: 'No puzzle today' });
     expect(fetchMock).not.toHaveBeenCalled();
-    await expect(runReminder(deps, { ...cfg, teamsWebhookUrl: undefined })).rejects.toBeInstanceOf(GameError);
+    await expect(runReminder(deps, { ...cfg, bot: undefined })).rejects.toBeInstanceOf(GameError);
   });
 });
 
@@ -162,5 +210,15 @@ describe('helpers', () => {
     const mail = renderMonthlyEmail(report.company, report.players[0]!, 'https://x');
     expect(report.company.winners).toEqual([]);
     expect(mail.html).toContain('Hi Cat');
+  });
+});
+
+describe('settings', () => {
+  it('updates either setting and rejects bad values', async () => {
+    const { deps } = setup('2026-12-14T09:00:00Z');
+    expect(await updateSettings(deps, ann, { teamsReminder: false })).toEqual({ monthlyEmail: true, teamsReminder: false });
+    expect(await updateSettings(deps, ann, { monthlyEmail: false })).toEqual({ monthlyEmail: false, teamsReminder: false });
+    await expect(updateSettings(deps, ann, { teamsReminder: 'no' })).rejects.toBeInstanceOf(GameError);
+    await expect(updateSettings(deps, ann, {})).rejects.toBeInstanceOf(GameError);
   });
 });

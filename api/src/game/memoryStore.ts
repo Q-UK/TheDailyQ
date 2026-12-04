@@ -1,5 +1,5 @@
 import type { FinishedGame, LeaderboardRow } from '@qualco-wordle/engine';
-import { GuessConflictError, playerName, type GameResult, type PlayerRecord, type RivalryRecord, type RivalryStatus, type UserSettings, type GameStatus, type GameStore, type StoredGame, type StoredGuess, type UserInfo } from './store.js';
+import { GuessConflictError, playerName, type GameResult, type PlayerRecord, type RivalryRecord, type RivalryStatus, type UserSettings, type GameStatus, type GameStore, type StoredGame, type StoredGuess, type UserInfo, type ReminderRecipient, type TeamsConversationRef } from './store.js';
 
 /** In-memory GameStore for tests. Mirrors the database's unique constraints. */
 export class MemoryStore implements GameStore {
@@ -10,10 +10,13 @@ export class MemoryStore implements GameStore {
   settings = new Map<string, UserSettings>();
   monthlyEmails = new Set<string>();
   rivalries: RivalryRecord[] = [];
+  teams = new Map<string, TeamsConversationRef>();
+  lastSeen = new Map<string, Date>();
 
   async touchUser(user: UserInfo) {
     const before = this.users.get(user.id);
     this.users.set(user.id, { ...user, displayName: user.displayName ?? before?.displayName ?? null });
+    this.lastSeen.set(user.id, new Date());
   }
   async userName(userId: string) {
     const u = this.users.get(userId);
@@ -125,7 +128,7 @@ export class MemoryStore implements GameStore {
     this.monthlyEmails.delete(`${month}|${userId}`);
   }
   async getSettings(userId: string): Promise<UserSettings> {
-    return { monthlyEmail: true, ...this.settings.get(userId) };
+    return { monthlyEmail: true, teamsReminder: true, ...this.settings.get(userId) };
   }
   async updateSettings(userId: string, settings: Partial<UserSettings>) {
     const next = { ...(await this.getSettings(userId)), ...settings };
@@ -158,5 +161,29 @@ export class MemoryStore implements GameStore {
   }
   async gamesForUsers(userIds: string[], from: number, to: number) {
     return (await this.gamesBetween(from, to)).filter((g) => userIds.includes(g.userId));
+  }
+  async saveTeamsConversation(ref: TeamsConversationRef) {
+    this.teams.set(ref.aadObjectId, { ...ref });
+  }
+  async deleteTeamsConversation(aadObjectId: string) {
+    this.teams.delete(aadObjectId);
+  }
+  async findUserForTeams(aadObjectId: string, email: string | null) {
+    if (this.users.has(aadObjectId)) return aadObjectId;
+    const e = email?.toLowerCase();
+    return [...this.users.values()].find((u) => e && u.email.toLowerCase() === e)?.id ?? null;
+  }
+  async reminderRecipients(puzzleNumber: number, activeSince: Date): Promise<ReminderRecipient[]> {
+    const out: ReminderRecipient[] = [];
+    for (const ref of this.teams.values()) {
+      const userId = await this.findUserForTeams(ref.aadObjectId, ref.email);
+      if (!userId) continue;
+      const user = this.users.get(userId)!;
+      if (!(await this.getSettings(userId)).teamsReminder) continue;
+      if ((this.lastSeen.get(userId) ?? new Date(0)) < activeSince) continue;
+      if (this.games.some((g) => g.userId === userId && g.puzzleNumber === puzzleNumber)) continue;
+      out.push({ userId, name: playerName(user), conversationId: ref.conversationId, serviceUrl: ref.serviceUrl, aadObjectId: ref.aadObjectId });
+    }
+    return out;
   }
 }

@@ -17,7 +17,7 @@ import {
 import { answerFor } from '../lib/answer.js';
 import type { Directory } from '../lib/directory.js';
 import type { Principal } from '../lib/principal.js';
-import { GuessConflictError, type GameStatus, type GameStore, type StoredGame } from './store.js';
+import { GuessConflictError, type GameStatus, type GameStore, type StoredGame, type UserSettings } from './store.js';
 
 export class GameError extends Error {
   constructor(
@@ -209,10 +209,18 @@ export async function getSettings(deps: GameDeps, user: Principal) {
   return deps.store.getSettings(user.userId);
 }
 
-export async function updateSettings(deps: GameDeps, user: Principal, body: { monthlyEmail?: unknown }) {
-  if (typeof body.monthlyEmail !== 'boolean') throw new GameError(400, 'invalid_settings', 'monthlyEmail must be true or false');
+const SETTING_KEYS = ['monthlyEmail', 'teamsReminder'] as const;
+
+export async function updateSettings(deps: GameDeps, user: Principal, body: Record<string, unknown>) {
+  const changes: Partial<UserSettings> = {};
+  for (const key of SETTING_KEYS) {
+    if (body[key] === undefined) continue;
+    if (typeof body[key] !== 'boolean') throw new GameError(400, 'invalid_settings', `${key} must be true or false`);
+    changes[key] = body[key];
+  }
+  if (!Object.keys(changes).length) throw new GameError(400, 'invalid_settings', `Send at least one of ${SETTING_KEYS.join(', ')}`);
   await touch(deps, user);
-  return deps.store.updateSettings(user.userId, { monthlyEmail: body.monthlyEmail });
+  return deps.store.updateSettings(user.userId, changes);
 }
 
 export interface LeaderboardEntryView {

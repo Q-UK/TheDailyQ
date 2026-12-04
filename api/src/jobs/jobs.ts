@@ -1,10 +1,14 @@
-import { monthPuzzles, puzzleDate, rankLeaderboard, today } from '@qualco-wordle/engine';
+import { monthPuzzles, puzzleDate, rankLeaderboard, streaks, today } from '@qualco-wordle/engine';
+import { sendToConversation, TeamsSendError } from '../bot/connector.js';
+import type { ReminderRecipient } from '../game/store.js';
 import { GameError, type GameDeps } from '../game/service.js';
 import type { JobConfig } from './config.js';
 import { renderMonthlyEmail } from './emailTemplate.js';
-import { buildMonthlyReport, type PlayerReport } from './monthlyReport.js';
+import { buildMonthlyReport, firstName, type PlayerReport } from './monthlyReport.js';
 import { sendEmail } from './sendgrid.js';
 import { reminderMessage, type ReminderInput } from './teamsCard.js';
+
+const CONCURRENCY = 8;
 
 export type JobResult = { skipped: string } | Record<string, unknown>;
 
@@ -13,13 +17,18 @@ const previousMonth = (month: string) => {
   return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
 };
 
-// ---------- Teams reminder (weekdays at lunchtime) ----------
+// ---------- Teams reminder (weekdays at lunchtime, one message per person) ----------
 
-export async function buildReminder(deps: GameDeps, cfg: JobConfig): Promise<ReminderInput | null> {
+/** Only people who've played in the last 30 days are reminded. */
+const ACTIVE_DAYS = 30;
+
+type SharedReminder = Omit<ReminderInput, 'firstName' | 'playStreak'>;
+
+export async function buildReminder(deps: GameDeps, cfg: JobConfig): Promise<SharedReminder | null> {
   const t = today(deps.now());
   if (t.puzzleNumber == null) return null;
   const n = t.puzzleNumber;
-  const input: ReminderInput = { puzzleNumber: n, ...(await deps.store.puzzleActivity(n)), appUrl: cfg.appUrl };
+  const input: SharedReminder = { puzzleNumber: n, ...(await deps.store.puzzleActivity(n)), appUrl: cfg.appUrl };
 
   // Yesterday's puzzle is over for everyone, so its answer can be shown.
   if (n > 1) {
@@ -37,17 +46,41 @@ export async function buildReminder(deps: GameDeps, cfg: JobConfig): Promise<Rem
   return input;
 }
 
+/**
+ * Messages each person who has the Teams app, hasn't turned reminders off, has
+ * played recently and hasn't started today's puzzle. Never shows today's word.
+ */
 export async function runReminder(deps: GameDeps, cfg: JobConfig): Promise<JobResult> {
-  if (!cfg.teamsWebhookUrl) throw new GameError(503, 'not_configured', 'TEAMS_WEBHOOK_URL is not set');
-  const input = await buildReminder(deps, cfg);
-  if (!input) return { skipped: 'No puzzle today' };
-  const res = await cfg.fetch(cfg.teamsWebhookUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(reminderMessage(input)),
-  });
-  if (!res.ok) throw new Error(`Teams webhook returned ${res.status}`);
-  return { posted: true, puzzleNumber: input.puzzleNumber, players: input.players };
+  const bot = cfg.bot;
+  if (!bot) throw new GameError(503, 'not_configured', 'BOT_APP_ID, BOT_APP_SECRET and BOT_TENANT_ID must be set');
+  const shared = await buildReminder(deps, cfg);
+  if (!shared) return { skipped: 'No puzzle today' };
+  const t = today(deps.now());
+  const activeSince = new Date(deps.now().getTime() - ACTIVE_DAYS * 86_400_000);
+  const recipients = await deps.store.reminderRecipients(shared.puzzleNumber, activeSince);
+
+  let sent = 0;
+  let removed = 0;
+  const failed: string[] = [];
+  const sendOne = async (r: ReminderRecipient) => {
+    try {
+      const playStreak = streaks(await deps.store.finishedGames(r.userId), t.latestPuzzleNumber, true).currentPlay;
+      await sendToConversation(bot, cfg.fetch, r.serviceUrl, r.conversationId, reminderMessage({ ...shared, firstName: firstName(r.name), playStreak }));
+      sent++;
+    } catch (e) {
+      if (e instanceof TeamsSendError && e.gone) {
+        await deps.store.deleteTeamsConversation(r.aadObjectId);
+        removed++;
+      } else failed.push(`${r.userId}: ${(e as Error).message}`);
+    }
+  };
+  for (let i = 0; i < recipients.length; i += CONCURRENCY) {
+    await Promise.all(recipients.slice(i, i + CONCURRENCY).map(sendOne));
+  }
+
+  const result = { puzzleNumber: shared.puzzleNumber, recipients: recipients.length, sent, removed, failed: failed.length };
+  if (failed.length) throw new Error(`Teams reminder: ${failed.length} failed (${JSON.stringify(result)}): ${failed.slice(0, 3).join('; ')}`);
+  return result;
 }
 
 // ---------- Monthly email (first puzzle day of each month) ----------
@@ -82,7 +115,6 @@ async function monthlyReports(deps: GameDeps, month: string) {
   return buildMonthlyReport({ month, range, games, players, answers, openingWords });
 }
 
-const CONCURRENCY = 8;
 
 export async function runMonthlyReport(deps: GameDeps, cfg: JobConfig, requested: string | null): Promise<JobResult> {
   if (!cfg.sendgridApiKey || !cfg.mailFrom) throw new GameError(503, 'not_configured', 'SENDGRID_API_KEY and MAIL_FROM must be set');

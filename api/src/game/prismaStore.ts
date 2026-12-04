@@ -1,7 +1,7 @@
 import type { FinishedGame, LeaderboardRow } from '@qualco-wordle/engine';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { decodeColours, encodeColours } from './colours.js';
-import { GuessConflictError, playerName, type GameResult, type PlayerRecord, type RivalryRecord, type RivalryStatus, type UserSettings, type GameStatus, type GameStore, type StoredGame, type StoredGuess, type UserInfo } from './store.js';
+import { GuessConflictError, playerName, type GameResult, type PlayerRecord, type RivalryRecord, type RivalryStatus, type UserSettings, type GameStatus, type GameStore, type StoredGame, type StoredGuess, type UserInfo, type ReminderRecipient, type TeamsConversationRef } from './store.js';
 
 const isUniqueViolation = (e: unknown) => (e as { code?: string } | null)?.code === 'P2002';
 const asDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
@@ -176,13 +176,53 @@ export class PrismaStore implements GameStore {
   }
 
   async getSettings(userId: string): Promise<UserSettings> {
-    const u = await this.db.user.findUnique({ where: { id: userId }, select: { monthlyEmail: true } });
-    return { monthlyEmail: u?.monthlyEmail ?? true };
+    const u = await this.db.user.findUnique({ where: { id: userId }, select: { monthlyEmail: true, teamsReminder: true } });
+    return { monthlyEmail: u?.monthlyEmail ?? true, teamsReminder: u?.teamsReminder ?? true };
   }
 
   async updateSettings(userId: string, settings: Partial<UserSettings>) {
-    const u = await this.db.user.update({ where: { id: userId }, data: settings, select: { monthlyEmail: true } });
-    return { monthlyEmail: u.monthlyEmail };
+    const u = await this.db.user.update({ where: { id: userId }, data: settings, select: { monthlyEmail: true, teamsReminder: true } });
+    return { monthlyEmail: u.monthlyEmail, teamsReminder: u.teamsReminder };
+  }
+
+  async saveTeamsConversation(ref: TeamsConversationRef) {
+    const data = { email: ref.email, conversationId: ref.conversationId, serviceUrl: ref.serviceUrl };
+    await this.db.teamsConversation.upsert({ where: { aadObjectId: ref.aadObjectId }, create: { aadObjectId: ref.aadObjectId, ...data }, update: data });
+  }
+
+  async deleteTeamsConversation(aadObjectId: string) {
+    await this.db.teamsConversation.deleteMany({ where: { aadObjectId } });
+  }
+
+  async findUserForTeams(aadObjectId: string, email: string | null) {
+    const u = await this.db.user.findFirst({
+      where: { OR: [{ id: aadObjectId }, ...(email ? [{ email }] : [])] },
+      orderBy: { lastSeenAt: 'desc' },
+      select: { id: true },
+    });
+    return u?.id ?? null;
+  }
+
+  async reminderRecipients(puzzleNumber: number, activeSince: Date): Promise<ReminderRecipient[]> {
+    const [refs, users] = await Promise.all([
+      this.db.teamsConversation.findMany(),
+      this.db.user.findMany({
+        where: { teamsReminder: true, lastSeenAt: { gte: activeSince }, games: { none: { puzzleNumber } } },
+        select: { id: true, email: true, displayName: true },
+      }),
+    ]);
+    // Match by object ID; fall back to email (SQL Server's default collation is case-insensitive, so compare lower-case here).
+    const byId = new Map(users.map((u) => [u.id, u]));
+    const byEmail = new Map(users.map((u) => [u.email.toLowerCase(), u]));
+    const out: ReminderRecipient[] = [];
+    const seen = new Set<string>();
+    for (const ref of refs) {
+      const u = byId.get(ref.aadObjectId) ?? (ref.email ? byEmail.get(ref.email.toLowerCase()) : undefined);
+      if (!u || seen.has(u.id)) continue;
+      seen.add(u.id);
+      out.push({ userId: u.id, name: playerName(u), conversationId: ref.conversationId, serviceUrl: ref.serviceUrl, aadObjectId: ref.aadObjectId });
+    }
+    return out;
   }
 
   private static rivalry(r: { id: number; challengerId: string; opponentId: string; status: string; createdAt: Date; startPuzzle: number | null; endPuzzle: number | null }): RivalryRecord {

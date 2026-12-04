@@ -43,7 +43,7 @@ app.http('settings', {
   route: 'settings',
   handler: withUser(async (user, req) => {
     if (req.method === 'GET') return getSettings(gameDeps(), user);
-    const body = (await req.json().catch(() => ({}))) as { monthlyEmail?: unknown };
-    return updateSettings(gameDeps(), user, body);
+    const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+    return updateSettings(gameDeps(), user, body && typeof body === 'object' ? body : {});
   }),
 });
