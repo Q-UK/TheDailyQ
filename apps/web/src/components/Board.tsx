@@ -7,14 +7,16 @@ interface BoardProps {
   highContrast: boolean;
   /** Index of the row currently flipping, if any. */
   revealRow: number | null;
+  /** A guess is being checked or revealed (input is locked). */
+  busy?: boolean;
   bounceRow: number | null;
   /** True briefly to shake the input row (invalid guess). */
   shake: boolean;
 }
 
-export function Board({ guesses, input, highContrast, revealRow, bounceRow, shake }: BoardProps) {
+export function Board({ guesses, input, highContrast, revealRow, bounceRow, shake, busy = false }: BoardProps) {
   return (
-    <div className="grid w-full max-w-[330px] grid-rows-6 gap-1.5" aria-label="Guesses">
+    <div className="grid w-full max-w-[330px] grid-rows-6 gap-1.5" aria-label="Guesses" aria-busy={busy} data-busy={busy}>
       {Array.from({ length: MAX_GUESSES }, (_, r) => {
         const guess = guesses[r];
         const isInput = r === guesses.length;

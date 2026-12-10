@@ -28,7 +28,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      # Retried: azure-functions-core-tools downloads from Microsoft's CDN on install, which occasionally fails.
+      - run: for i in 1 2 3; do npm ci && exit 0; echo "npm ci failed (attempt $i), retrying"; sleep 15; done; exit 1
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
@@ -50,7 +51,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      # Retried: azure-functions-core-tools downloads from Microsoft's CDN on install, which occasionally fails.
+      - run: for i in 1 2 3; do npm ci && exit 0; echo "npm ci failed (attempt $i), retrying"; sleep 15; done; exit 1
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
       - uses: actions/upload-artifact@v7
@@ -74,7 +76,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      # Retried: azure-functions-core-tools downloads from Microsoft's CDN on install, which occasionally fails.
+      - run: for i in 1 2 3; do npm ci && exit 0; echo "npm ci failed (attempt $i), retrying"; sleep 15; done; exit 1
       - uses: actions/download-artifact@v8
         with:
           name: site
@@ -90,6 +93,7 @@ jobs:
           echo "::add-mask::$token"
           echo "value=$token" >> "$GITHUB_OUTPUT"
       - name: Open SQL firewall for this runner
+        id: fw
         env:
           RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: scripts/ci/sql-firewall.sh open
@@ -108,7 +112,7 @@ jobs:
           done
           exit 1
       - name: Close SQL firewall
-        if: always()
+        if: always() && steps.fw.outcome != 'skipped'
         env:
           RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: scripts/ci/sql-firewall.sh close
@@ -169,7 +173,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      # Retried: azure-functions-core-tools downloads from Microsoft's CDN on install, which occasionally fails.
+      - run: for i in 1 2 3; do npm ci && exit 0; echo "npm ci failed (attempt $i), retrying"; sleep 15; done; exit 1
       - uses: actions/download-artifact@v8
         with:
           name: site
@@ -199,6 +204,7 @@ jobs:
           echo "::add-mask::$url"
           echo "db=$url" >> "$GITHUB_OUTPUT"
       - name: Open SQL firewall for this runner
+        id: fw
         env:
           RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: scripts/ci/sql-firewall.sh open
@@ -212,7 +218,7 @@ jobs:
           done
           exit 1
       - name: Close SQL firewall
-        if: always()
+        if: always() && steps.fw.outcome != 'skipped'
         env:
           RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: scripts/ci/sql-firewall.sh close

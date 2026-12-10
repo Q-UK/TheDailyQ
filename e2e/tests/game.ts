@@ -39,10 +39,23 @@ export function hardModePair(answer: string): [string, string] {
   throw new Error('no hard-mode pair found');
 }
 
+const revealedTiles = (page: Page) => page.getByLabel('Guesses').getByRole('img', { name: /, (correct|in the word|not in the word)/ });
+/** Revealed tiles expected once the latest guess is shown, per page. */
+const expectedTiles = new WeakMap<Page, number>();
+
 export async function guess(page: Page, word: string) {
+  expectedTiles.set(page, (await revealedTiles(page).count()) + word.length);
   await page.keyboard.type(word);
   await page.keyboard.press('Enter');
 }
 
-/** Waits for the flip animation of a row to finish. */
-export const afterReveal = (page: Page) => page.waitForTimeout(1900);
+/**
+ * Waits until the last guess has been scored and its row has finished
+ * revealing, so the next guess isn't typed while input is locked. (A fixed
+ * wait here made tests flaky on slow runners.)
+ */
+export async function afterReveal(page: Page) {
+  const expected = expectedTiles.get(page);
+  if (expected !== undefined) await expect(revealedTiles(page)).toHaveCount(expected, { timeout: 10_000 });
+  await expect(page.getByLabel('Guesses')).toHaveAttribute('data-busy', 'false', { timeout: 10_000 });
+}

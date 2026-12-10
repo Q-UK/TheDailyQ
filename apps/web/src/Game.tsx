@@ -94,6 +94,7 @@ export function Game({ principal }: { principal: ClientPrincipal }) {
               revealRow={g.revealRow}
               bounceRow={g.bounceRow}
               shake={g.shake}
+              busy={g.playing && g.locked}
             />
           </div>
           {g.hardMode && <p className="font-sans text-xs font-bold text-q-slate">Hard mode</p>}
@@ -113,7 +114,7 @@ export function Game({ principal }: { principal: ClientPrincipal }) {
           update={update}
           hardModeLocked={g.guesses.length > 0}
           gameHardMode={g.hardMode}
-          userName={myName ?? principal.userDetails}
+          userName={myName}
           onClose={() => setPanel(null)}
         />
       )}

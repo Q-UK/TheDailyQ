@@ -10,7 +10,8 @@ interface Props {
   /** Hard mode can only change before the first guess of a game. */
   hardModeLocked: boolean;
   gameHardMode: boolean;
-  userName: string;
+  /** The name other players see (from /api/me). Null while loading. */
+  userName: string | null;
   onClose: () => void;
 }
 
@@ -112,7 +113,13 @@ export function SettingsModal({ prefs, update, hardModeLocked, gameHardMode, use
         </div>
       </Row>
       <p className="mt-4 font-sans text-sm">
-        Signed in as <strong>{userName}</strong>.{' '}
+        {userName ? (
+          <>
+            Signed in as <strong>{userName}</strong>.
+          </>
+        ) : (
+          'Signed in.'
+        )}{' '}
         <a href={logoutUrl} className="text-q-blue underline dark:text-q-sky">
           Sign out
         </a>
