@@ -3,6 +3,7 @@ import { api, type UserSettings } from '../lib/api';
 import { logoutUrl } from '../auth';
 import type { Prefs, Theme } from '../lib/prefs';
 import { Modal } from './Modal';
+import { sounds } from '../lib/sounds';
 
 interface Props {
   prefs: Prefs;
@@ -89,6 +90,20 @@ export function SettingsModal({ prefs, update, hardModeLocked, gameHardMode, use
       </Row>
       <Row title="High contrast" hint="Blue and orange tiles, easier to tell apart.">
         <Switch label="High contrast" on={prefs.highContrast} onChange={(v) => update({ highContrast: v })} />
+      </Row>
+      <Row title="Sounds" hint="Key clicks, tile reveals and a fanfare when you solve it.">
+        <Switch
+          label="Sounds"
+          on={prefs.sounds}
+          onChange={(v) => {
+            update({ sounds: v });
+            // Turned on by this click, so the browser allows audio: play a short preview.
+            if (v) {
+              sounds.setEnabled(true);
+              sounds.preview();
+            }
+          }}
+        />
       </Row>
       <Row title="Monthly email" hint="A roundup of your month and the company leaderboard.">
         <ServerSwitch server={server} setting="monthlyEmail" label="Monthly email" />
