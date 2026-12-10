@@ -60,6 +60,19 @@ test.describe('signed in', () => {
     }
   });
 
+  test('sounds are off by default, and the choice is remembered', async ({ page, context }) => {
+    await signIn(context, newUser('sounds'));
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Settings' }).click();
+    const toggle = page.getByRole('switch', { name: 'Sounds' });
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await page.reload();
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await expect(page.getByRole('switch', { name: 'Sounds' })).toHaveAttribute('aria-checked', 'true');
+  });
+
   test('email and Teams settings are saved on the server', async ({ page, context }) => {
     await signIn(context, newUser('settings'));
     await page.goto('/');

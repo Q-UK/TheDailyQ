@@ -4,6 +4,7 @@ import { FLIP_MS, FLIP_STEP_MS } from '../components/Tile';
 import { api, ApiError, type GameView, type Today } from './api';
 import { confetti } from './confetti';
 import { letterStates } from './letters';
+import { sounds } from './sounds';
 
 const REVEAL_MS = (WORD_LENGTH - 1) * FLIP_STEP_MS + FLIP_MS;
 const PRAISE = ['Genius', 'Magnificent', 'Impressive', 'Splendid', 'Great', 'Phew'];
@@ -55,6 +56,7 @@ export function useGame({ hardModePref, toast, onFinished }: Options) {
   const submit = useCallback(async () => {
     if (input.length < WORD_LENGTH) {
       toast('Not enough letters');
+      sounds.invalid();
       doShake();
       return;
     }
@@ -75,10 +77,12 @@ export function useGame({ hardModePref, toast, onFinished }: Options) {
       );
       setInput('');
       setRevealRow(row);
+      sounds.reveal(r.colours, FLIP_STEP_MS, FLIP_MS);
       later(() => {
         setRevealRow(null);
         if (r.status === 'won') {
           toast(PRAISE[row] ?? 'Well done', 2000);
+          sounds.win(row + 1);
           setBounceRow(row);
           later(() => setBounceRow(null), 1000);
           // A one- or two-guess solve deserves a celebration.
@@ -86,13 +90,17 @@ export function useGame({ hardModePref, toast, onFinished }: Options) {
           later(onFinished, 1800);
         } else if (r.status === 'lost') {
           toast(r.answer!.toUpperCase(), 4000);
+          sounds.lose();
           later(onFinished, 2500);
         }
       }, REVEAL_MS);
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError(0, 'network', 'Network error, try again');
       toast(err.message, err.code === 'hard_mode' ? 2500 : 1600);
-      if (err.status === 400 || err.status === 422) doShake();
+      if (err.status === 400 || err.status === 422) {
+        sounds.invalid();
+        doShake();
+      }
       if (err.code === 'game_over' || err.code === 'conflict') load();
     } finally {
       setBusy(false);
@@ -104,10 +112,15 @@ export function useGame({ hardModePref, toast, onFinished }: Options) {
     (key: string) => {
       if (locked) return;
       if (key === 'Enter') void submit();
-      else if (key === 'Backspace') setInput((s) => s.slice(0, -1));
-      else if (/^[a-z]$/i.test(key)) setInput((s) => (s.length < WORD_LENGTH ? s + key.toLowerCase() : s));
+      else if (key === 'Backspace') {
+        if (input.length) sounds.backspace();
+        setInput((s) => s.slice(0, -1));
+      } else if (/^[a-z]$/i.test(key)) {
+        if (input.length < WORD_LENGTH) sounds.key();
+        setInput((s) => (s.length < WORD_LENGTH ? s + key.toLowerCase() : s));
+      }
     },
-    [locked, submit],
+    [locked, submit, input.length],
   );
 
   return { today, loadError, reload: load, game, guesses, input, playing, hardMode, locked, keyStates, revealRow, bounceRow, shake, press };

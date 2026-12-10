@@ -7,10 +7,12 @@ export interface Prefs {
   highContrast: boolean;
   /** Default for new games; a game's hard mode is fixed by its first guess. */
   hardMode: boolean;
+  /** Key clicks, tile reveals and win/lose sounds. Off by default (most people play at work). */
+  sounds: boolean;
 }
 
 const KEY = 'dailyq.prefs';
-const DEFAULTS: Prefs = { theme: 'system', highContrast: false, hardMode: false };
+const DEFAULTS: Prefs = { theme: 'system', highContrast: false, hardMode: false, sounds: false };
 
 function load(): Prefs {
   try {

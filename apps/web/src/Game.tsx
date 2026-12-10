@@ -13,6 +13,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { StatsModal } from './components/StatsModal';
 import { Toasts, useToasts } from './components/Toasts';
 import { usePrefs } from './lib/prefs';
+import { sounds } from './lib/sounds';
 import { useGame } from './lib/useGame';
 
 type Panel = 'help' | 'stats' | 'leaderboard' | 'rivals' | 'settings' | null;
@@ -20,6 +21,7 @@ const SEEN_HELP = 'dailyq.seenHelp';
 
 export function Game({ principal }: { principal: ClientPrincipal }) {
   const { prefs, update, dark } = usePrefs();
+  useEffect(() => sounds.setEnabled(prefs.sounds), [prefs.sounds]);
   const { toasts, show } = useToasts();
   const [panel, setPanel] = useState<Panel>(null);
   const [rivalInvites, setRivalInvites] = useState(0);
