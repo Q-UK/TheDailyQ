@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { leaderboardPuzzles, monthPuzzles, rankLeaderboard, type LeaderboardRow } from './leaderboard';
+import { puzzleNumber } from './calendar';
 
 // 09:00 London on the given date (GMT in winter).
 const at = (date: string, time = '09:00:00Z') => new Date(`${date}T${time}`);
@@ -22,20 +23,21 @@ describe('leaderboardPuzzles', () => {
   });
 
   it('week skips a bank holiday Monday', () => {
-    // Christmas week 2026: Fri 25 and Mon 28 Dec are bank holidays.
-    expect(leaderboardPuzzles('week', at('2026-12-28'))).toBeNull();
-    expect(leaderboardPuzzles('week', at('2026-12-29'))).toEqual({ from: 10, to: 10 });
+    // Easter 2027: Mon 29 Mar is a bank holiday.
+    const tue = puzzleNumber('2027-03-30')!;
+    expect(leaderboardPuzzles('week', at('2027-03-29'))).toBeNull();
+    expect(leaderboardPuzzles('week', at('2027-03-30'))).toEqual({ from: tue, to: tue });
   });
 
   it('month starts at the first puzzle of the month', () => {
-    expect(leaderboardPuzzles('month', at('2026-12-31'))).toEqual({ from: 1, to: 12 });
-    // 1 Jan 2027 is a bank holiday (Friday); first January puzzle is Mon 4 Jan = #13
-    expect(leaderboardPuzzles('month', at('2027-01-02'))).toBeNull();
-    expect(leaderboardPuzzles('month', at('2027-01-05'))).toEqual({ from: 13, to: 14 });
+    // The Christmas break runs 25 Dec to 3 Jan; the first January puzzle is Mon 4 Jan = #10
+    expect(leaderboardPuzzles('month', at('2026-12-31'))).toEqual({ from: 1, to: 9 });
+    expect(leaderboardPuzzles('month', at('2027-01-03'))).toBeNull();
+    expect(leaderboardPuzzles('month', at('2027-01-05'))).toEqual({ from: 10, to: 11 });
   });
 
   it('all covers every puzzle since launch', () => {
-    expect(leaderboardPuzzles('all', at('2027-01-05'))).toEqual({ from: 1, to: 14 });
+    expect(leaderboardPuzzles('all', at('2027-01-05'))).toEqual({ from: 1, to: 11 });
   });
 
   it('uses London time at midnight', () => {
@@ -91,10 +93,10 @@ describe('rankLeaderboard', () => {
 
 describe('monthPuzzles', () => {
   it('covers the puzzle days of a month', () => {
-    // Dec 2026: launch Mon 14th (#1) to Thu 31st (#12); 25th and 28th are bank holidays.
-    expect(monthPuzzles('2026-12')).toEqual({ from: 1, to: 12 });
-    // Jan 2027 starts on a bank holiday (Fri 1st); first puzzle Mon 4th (#13).
-    expect(monthPuzzles('2027-01')).toEqual({ from: 13, to: 32 }); // to Fri 29th
+    // Dec 2026: launch Mon 14th (#1) to Thu 24th (#9), then the Christmas break.
+    expect(monthPuzzles('2026-12')).toEqual({ from: 1, to: 9 });
+    // Jan 2027: the break ends on the 3rd; first puzzle Mon 4th (#10).
+    expect(monthPuzzles('2027-01')).toEqual({ from: 10, to: 29 }); // to Fri 29th
   });
 
   it('is null before launch and rejects bad input', () => {

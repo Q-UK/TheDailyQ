@@ -1,7 +1,7 @@
 /**
  * Puzzle calendar. Dates are ISO strings (YYYY-MM-DD) for the calendar day in
  * Europe/London. A puzzle day is a weekday that isn't an England & Wales bank
- * holiday. Puzzle #1 is launch day; numbers count puzzle days since then.
+ * holiday or in the Christmas break (25 Dec to 3 Jan). Puzzle #1 is launch day; numbers count puzzle days since then.
  */
 
 export type IsoDate = string;
@@ -22,6 +22,14 @@ export const BANK_HOLIDAYS: ReadonlySet<IsoDate> = new Set([
 
 /** Last date the bank holiday list is known to be complete for. */
 export const BANK_HOLIDAYS_COVER_UNTIL: IsoDate = '2029-12-31';
+
+/** The game is off every year from 25 December to 3 January, inclusive. */
+export const CHRISTMAS_BREAK = { from: '12-25', to: '01-03' } as const;
+
+export function isChristmasBreak(date: IsoDate): boolean {
+  const md = date.slice(5);
+  return md >= CHRISTMAS_BREAK.from || md <= CHRISTMAS_BREAK.to;
+}
 
 const DAY_MS = 86_400_000;
 const toUtc = (d: IsoDate) => Date.parse(`${d}T00:00:00Z`);
@@ -48,7 +56,7 @@ export function isPuzzleDay(date: IsoDate): boolean {
     throw new Error(`Bank holidays after ${BANK_HOLIDAYS_COVER_UNTIL} are not known; update calendar.ts`);
   }
   const weekday = new Date(toUtc(date)).getUTCDay();
-  return weekday !== 0 && weekday !== 6 && !BANK_HOLIDAYS.has(date);
+  return weekday !== 0 && weekday !== 6 && !BANK_HOLIDAYS.has(date) && !isChristmasBreak(date);
 }
 
 /** Puzzle number for a date, or null before launch or on a non-puzzle day. */
@@ -81,7 +89,7 @@ export function nextPuzzleDay(date: IsoDate): IsoDate {
 
 export interface Today {
   date: IsoDate;
-  /** Today's puzzle, or null on weekends, bank holidays and before launch. */
+  /** Today's puzzle, or null on weekends, bank holidays, the Christmas break and before launch. */
   puzzleNumber: number | null;
   /** The latest puzzle on or before today (for streaks), or null before launch. */
   latestPuzzleNumber: number | null;
