@@ -82,14 +82,14 @@ describe('handleActivity', () => {
   it('saves the chat and says hello when installed, and forgets it when removed', async () => {
     await handleActivity(ctx(), activity({ type: 'installationUpdate', action: 'add' }));
     expect(store.teams.get('ann')).toEqual({ aadObjectId: 'ann', email: 'ann@qualco.co.uk', conversationId: 'a:ann', serviceUrl: SERVICE });
-    expect(replies[0]!.text).toContain("I'm the **Daily Q** bot");
+    expect(replies[0]!.text).toContain("I'm the **QWordle** bot");
     await handleActivity(ctx(), activity({ type: 'installationUpdate', action: 'remove' }));
     expect(store.teams.has('ann')).toBe(false);
   });
 
   it('turns reminders off and on with stop and start', async () => {
     await getToday(deps, { userId: 'ann', userDetails: 'ann@qualco.co.uk', name: 'Ann', roles: ['authenticated'] });
-    await handleActivity(ctx(), activity({ text: '<at>Daily Q</at> STOP ' }));
+    await handleActivity(ctx(), activity({ text: '<at>QWordle</at> STOP ' }));
     expect((await store.getSettings('ann')).teamsReminder).toBe(false);
     expect(replies.at(-1)!.text).toContain('Reminders are off');
     await handleActivity(ctx(), activity({ text: 'start' }));

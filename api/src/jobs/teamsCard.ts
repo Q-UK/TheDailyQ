@@ -47,7 +47,7 @@ export function reminderMessage(r: ReminderInput) {
           type: 'Column',
           width: 'stretch',
           items: [
-            { type: 'TextBlock', text: `Hi ${r.firstName}, The Daily Q #${r.puzzleNumber} is waiting`, size: 'Large', weight: 'Bolder', wrap: true },
+            { type: 'TextBlock', text: `Hi ${r.firstName}, QWordle #${r.puzzleNumber} is waiting`, size: 'Large', weight: 'Bolder', wrap: true },
             { type: 'TextBlock', text: "Five letters, six guesses. Take a break and play today's word.", wrap: true, spacing: 'None', isSubtle: true },
           ],
         },
@@ -79,7 +79,7 @@ export function reminderMessage(r: ReminderInput) {
 
   return {
     type: 'message',
-    summary: `The Daily Q #${r.puzzleNumber} is waiting`,
+    summary: `QWordle #${r.puzzleNumber} is waiting`,
     attachments: [
       {
         contentType: 'application/vnd.microsoft.card.adaptive',
@@ -112,7 +112,7 @@ export function launchMessage(r: { appUrl: string; firstName: string | null; pla
           type: 'Column',
           width: 'stretch',
           items: [
-            { type: 'TextBlock', text: `${hi}The Daily Q starts today 🎉`, size: 'Large', weight: 'Bolder', wrap: true },
+            { type: 'TextBlock', text: `${hi}QWordle starts today 🎉`, size: 'Large', weight: 'Bolder', wrap: true },
             { type: 'TextBlock', text: 'A daily five-letter word game for everyone at Qualco UK.', wrap: true, spacing: 'None', isSubtle: true },
           ],
         },
@@ -138,7 +138,7 @@ export function launchMessage(r: { appUrl: string; firstName: string | null; pla
   ];
   return {
     type: 'message',
-    summary: 'The Daily Q starts today',
+    summary: 'QWordle starts today',
     attachments: [
       {
         contentType: 'application/vnd.microsoft.card.adaptive',

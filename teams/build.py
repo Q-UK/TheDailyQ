@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the Teams app package for the Daily Q bot.
+"""Builds the Teams app package for the QWordle bot.
 
 Usage: python3 teams/build.py <bot app (client) ID> [app URL]
 Writes teams/dist/the-daily-q-teams.zip, ready to upload in the Teams admin centre.

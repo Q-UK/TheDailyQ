@@ -8,7 +8,7 @@ test.describe('playing a game', () => {
     await signIn(context, newUser('win'));
     await page.goto('/');
     const puzzle = await todaysPuzzle(page);
-    await expect(page.getByRole('heading', { name: new RegExp(`The Daily Q\\s*#${puzzle.number}$`) })).toBeVisible();
+    await expect(page.getByRole('heading', { name: new RegExp(`QWordle\\s*#${puzzle.number}$`) })).toBeVisible();
 
     const [a, b] = wrongGuesses(puzzle.answer, 2);
     for (const w of [a!, b!]) {
@@ -36,7 +36,7 @@ test.describe('playing a game', () => {
 
     await stats.getByRole('button', { name: /Share/ }).click();
     const text = await page.evaluate(() => navigator.clipboard.readText());
-    expect(text.split('\n')[0]).toBe(`The Daily Q #${puzzle.number} 3/6`);
+    expect(text.split('\n')[0]).toBe(`QWordle #${puzzle.number} 3/6`);
     expect(text).not.toContain(puzzle.answer);
     expect(text.trim().split('\n').slice(-1)[0]).toBe('🟩🟩🟩🟩🟩');
   });

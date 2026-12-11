@@ -76,7 +76,7 @@ describe('Teams reminder', () => {
     expect(await runReminder(deps, cfg)).toEqual({ puzzleNumber: 2, recipients: 2, sent: 2, removed: 0, failed: 0 });
     expect(sent.map((m) => m.url).sort()).toEqual([`${SERVICE}v3/conversations/a%3Aann/activities`, `${SERVICE}v3/conversations/a%3Abob/activities`]);
     const toAnn = JSON.stringify(sent.find((m) => m.url.includes('ann'))!.body);
-    expect(toAnn).toContain('Hi Ann, The Daily Q #2 is waiting');
+    expect(toAnn).toContain('Hi Ann, QWordle #2 is waiting');
     expect(toAnn).toContain('You played last time');
     expect(toAnn).toContain('1 colleague has played so far');
     expect(toAnn).toContain('CRANE'); // yesterday's word
@@ -118,8 +118,8 @@ describe('Teams reminder', () => {
     await play(deps, cat, ['crane']); // already played
     expect(await runReminder(deps, cfg)).toEqual({ puzzleNumber: 1, launch: true, recipients: 2, sent: 2, removed: 0, failed: 0 });
     const texts = sent.map((m) => JSON.stringify(m.body));
-    expect(texts.some((t) => t.includes('Hi Ann, The Daily Q starts today'))).toBe(true);
-    expect(texts.some((t) => t.includes('"The Daily Q starts today'))).toBe(true); // the newcomer, no name
+    expect(texts.some((t) => t.includes('Hi Ann, QWordle starts today'))).toBe(true);
+    expect(texts.some((t) => t.includes('"QWordle starts today'))).toBe(true); // the newcomer, no name
     expect(texts.every((t) => t.includes('1 colleague has already played puzzle #1') && !t.includes('CRANE'))).toBe(true);
   });
 
@@ -173,7 +173,7 @@ describe('monthly report', () => {
     clock.now = new Date('2027-01-04T09:00:00Z'); // 1 Jan is a bank holiday
     expect(await runMonthlyReport(deps, cfg, null)).toEqual({ month: '2026-12', recipients: 2, sent: 2, alreadySent: 0, failed: 0 });
     expect(sent.map((s) => s.body.personalizations[0].to[0].email).sort()).toEqual(['ann@qualco.co.uk', 'bob@qualco.co.uk']);
-    expect(sent.find((s) => s.body.personalizations[0].to[0].email === 'ann@qualco.co.uk')!.body.subject).toBe('🏆 You won The Daily Q in December 2026!');
+    expect(sent.find((s) => s.body.personalizations[0].to[0].email === 'ann@qualco.co.uk')!.body.subject).toBe('🏆 You won QWordle in December 2026!');
 
     // A retry sends nothing new.
     expect(await runMonthlyReport(deps, cfg, null)).toMatchObject({ sent: 0, alreadySent: 2 });
@@ -198,7 +198,7 @@ describe('monthly report', () => {
     const { deps, clock, cfg } = await december();
     clock.now = new Date('2027-01-04T09:00:00Z');
     const mail = await previewMonthlyEmail(deps, cfg, '2026-12', 'bob');
-    expect(mail.subject).toBe('Your Daily Q roundup for December 2026: 2nd place');
+    expect(mail.subject).toBe('Your QWordle roundup for December 2026: 2nd place');
     expect(mail.html).toContain('Bob &lt;b&gt;Smith&lt;/b&gt;');
     expect(mail.html).not.toContain('<b>Smith</b>');
     expect(mail.html).toContain('#2f5f9a');

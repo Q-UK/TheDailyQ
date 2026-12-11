@@ -1,4 +1,4 @@
-# The Daily Q
+# QWordle
 
 Daily five-letter word game for Qualco UK. See `CLAUDE.md` for rules and design.
 

@@ -4,7 +4,7 @@ import { alice, bob, nameFromEmail, newUser, signIn } from './auth';
 test.describe('signed out', () => {
   test('shows the sign-in button, which opens the login page', async ({ page }) => {
     await page.goto('/');
-    await expect(page).toHaveTitle('The Daily Q');
+    await expect(page).toHaveTitle('QWordle');
 
     const signInLink = page.getByRole('link', { name: 'Sign in with Microsoft' });
     await expect(signInLink).toBeVisible();
@@ -31,7 +31,7 @@ test.describe('signed in', () => {
   test('shows the game, and the user in settings', async ({ page, context }) => {
     await signIn(context, alice);
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: /The Daily Q/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /QWordle/ })).toBeVisible();
     await expect(page.getByLabel('Keyboard')).toBeVisible();
 
     await page.getByRole('button', { name: 'Settings' }).click();

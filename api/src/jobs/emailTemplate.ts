@@ -96,7 +96,7 @@ export interface RenderedEmail {
 }
 
 export function renderMonthlyEmail(c: CompanyReport, p: PlayerReport, appUrl: string): RenderedEmail {
-  const subject = p.rank === 1 ? `🏆 You won The Daily Q in ${c.monthLabel}!` : `Your Daily Q roundup for ${c.monthLabel}: ${ordinal(p.rank)} place`;
+  const subject = p.rank === 1 ? `🏆 You won QWordle in ${c.monthLabel}!` : `Your QWordle roundup for ${c.monthLabel}: ${ordinal(p.rank)} place`;
   const winners = c.winners.map((w) => e(w.name)).join(' and ');
   const settingsUrl = `${appUrl}/`;
 
@@ -118,15 +118,15 @@ export function renderMonthlyEmail(c: CompanyReport, p: PlayerReport, appUrl: st
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${e(subject)}</title></head>
 <body style="margin:0;padding:0;background:${MIST};">
-<div style="display:none;max-height:0;overflow:hidden;">${p.rank === 1 ? 'You topped the leaderboard!' : `${ordinal(p.rank)} of ${c.players}, ${plural(p.points, 'point')}.`} Here's your month in The Daily Q.</div>
+<div style="display:none;max-height:0;overflow:hidden;">${p.rank === 1 ? 'You topped the leaderboard!' : `${ordinal(p.rank)} of ${c.players}, ${plural(p.points, 'point')}.`} Here's your month in QWordle.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${MIST};">
 <tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden;">
 
   <tr><td style="background:${BLUE};padding:26px 32px;">
     <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-      <td style="font-family:${FONT};font-size:26px;font-weight:bold;color:#ffffff;">The Daily</td>
-      <td style="padding-left:8px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="36" height="36" align="center" style="background:${SKY};border-radius:8px;font-family:${FONT};font-size:24px;font-weight:bold;color:${INK};">Q</td></tr></table></td>
+      <td><table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="36" height="36" align="center" style="background:#ffffff;border-radius:8px;border-bottom:4px solid #89cca1;font-family:${FONT};font-size:24px;font-weight:bold;color:${BLUE};">Q</td></tr></table></td>
+      <td style="padding-left:6px;font-family:${FONT};font-size:26px;font-weight:bold;color:#ffffff;">Wordle</td>
     </tr></table>
     <div style="font-family:${FONT};font-size:15px;color:#dbe6f3;padding-top:6px;">Your ${e(c.monthLabel)} roundup</div>
   </td></tr>
@@ -165,7 +165,7 @@ export function renderMonthlyEmail(c: CompanyReport, p: PlayerReport, appUrl: st
   </td></tr>
 
   <tr><td style="background:#f6f6f8;padding:18px 32px;font-family:${FONT};font-size:12px;line-height:18px;color:${TEXT};">
-    You're getting this because you played The Daily Q in ${e(c.monthLabel)}. To stop these emails, turn off <strong>Monthly email</strong> in the game's <a href="${e(settingsUrl)}" style="color:${BLUE};">Settings</a>.<br>The Daily Q · Qualco UK
+    You're getting this because you played QWordle in ${e(c.monthLabel)}. To stop these emails, turn off <strong>Monthly email</strong> in the game's <a href="${e(settingsUrl)}" style="color:${BLUE};">Settings</a>.<br>QWordle · Qualco UK
   </td></tr>
 
 </table>
@@ -174,7 +174,7 @@ export function renderMonthlyEmail(c: CompanyReport, p: PlayerReport, appUrl: st
 </body></html>`;
 
   const text = [
-    `The Daily Q: your ${c.monthLabel} roundup`,
+    `QWordle: your ${c.monthLabel} roundup`,
     '',
     `Hi ${p.firstName},`,
     p.rank === 1 ? `You won ${c.monthLabel} with ${plural(p.points, 'point')}!` : `You finished ${ordinal(p.rank)} of ${c.players} with ${plural(p.points, 'point')}.`,

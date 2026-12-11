@@ -1,3 +1,4 @@
+import { Wordmark } from './Logo';
 import { HelpIcon, RivalsIcon, SettingsIcon, StatsIcon, TrophyIcon } from './icons';
 
 interface Props {
@@ -20,8 +21,8 @@ export function Header({ puzzleNumber, onHelp, onStats, onLeaderboard, onRivals,
         <button type="button" className={iconButton} onClick={onHelp} aria-label="How to play">
           <HelpIcon />
         </button>
-        <h1 className="flex items-baseline gap-2 font-heading text-2xl font-extrabold tracking-tight text-q-blue dark:text-white">
-          The Daily Q
+        <h1 className="flex items-center gap-2 font-heading text-2xl font-extrabold tracking-tight text-q-blue dark:text-white">
+          <Wordmark />
           {puzzleNumber != null && <span className="text-sm font-bold text-q-slate">#{puzzleNumber}</span>}
         </h1>
         <div className="flex">
