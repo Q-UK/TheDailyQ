@@ -28,10 +28,10 @@ describe('streaks', () => {
     expect(streaks([won(1), lost(2), won(3)], 3, true)).toMatchObject({ currentPlay: 3, currentWin: 1 });
   });
 
-  it('weekends and bank holidays do not break a streak', () => {
-    // Thu 24 Dec (#9) then Tue 29 Dec (#10): Christmas, a weekend and Boxing Day in between
+  it('weekends, bank holidays and the Christmas break do not break a streak', () => {
+    // Thu 24 Dec (#9) then Tue 5 Jan (#10): the whole Christmas break in between
     const xmasEve = puzzleNumber('2026-12-24')!;
-    const after = puzzleNumber('2026-12-29')!;
+    const after = puzzleNumber('2027-01-05')!;
     expect(after).toBe(xmasEve + 1);
     // On Christmas Day there is no puzzle; latest is Christmas Eve's, already played
     expect(streaks([won(xmasEve - 1), won(xmasEve)], xmasEve, false)).toMatchObject({ currentPlay: 2 });
