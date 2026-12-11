@@ -30,14 +30,14 @@ describe('leaderboardPuzzles', () => {
   });
 
   it('month starts at the first puzzle of the month', () => {
-    // The Christmas break runs 25 Dec to 4 Jan; the first January puzzle is Tue 5 Jan = #10
+    // The Christmas break runs 25 Dec to 3 Jan; the first January puzzle is Mon 4 Jan = #10
     expect(leaderboardPuzzles('month', at('2026-12-31'))).toEqual({ from: 1, to: 9 });
-    expect(leaderboardPuzzles('month', at('2027-01-04'))).toBeNull();
-    expect(leaderboardPuzzles('month', at('2027-01-06'))).toEqual({ from: 10, to: 11 });
+    expect(leaderboardPuzzles('month', at('2027-01-03'))).toBeNull();
+    expect(leaderboardPuzzles('month', at('2027-01-05'))).toEqual({ from: 10, to: 11 });
   });
 
   it('all covers every puzzle since launch', () => {
-    expect(leaderboardPuzzles('all', at('2027-01-06'))).toEqual({ from: 1, to: 11 });
+    expect(leaderboardPuzzles('all', at('2027-01-05'))).toEqual({ from: 1, to: 11 });
   });
 
   it('uses London time at midnight', () => {
@@ -95,8 +95,8 @@ describe('monthPuzzles', () => {
   it('covers the puzzle days of a month', () => {
     // Dec 2026: launch Mon 14th (#1) to Thu 24th (#9), then the Christmas break.
     expect(monthPuzzles('2026-12')).toEqual({ from: 1, to: 9 });
-    // Jan 2027: the break ends on the 4th; first puzzle Tue 5th (#10).
-    expect(monthPuzzles('2027-01')).toEqual({ from: 10, to: 28 }); // to Fri 29th
+    // Jan 2027: the break ends on the 3rd; first puzzle Mon 4th (#10).
+    expect(monthPuzzles('2027-01')).toEqual({ from: 10, to: 29 }); // to Fri 29th
   });
 
   it('is null before launch and rejects bad input', () => {

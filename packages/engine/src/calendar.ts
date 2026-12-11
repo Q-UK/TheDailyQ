@@ -1,7 +1,7 @@
 /**
  * Puzzle calendar. Dates are ISO strings (YYYY-MM-DD) for the calendar day in
  * Europe/London. A puzzle day is a weekday that isn't an England & Wales bank
- * holiday or in the Christmas break (25 Dec to 4 Jan). Puzzle #1 is launch day; numbers count puzzle days since then.
+ * holiday or in the Christmas break (25 Dec to 3 Jan). Puzzle #1 is launch day; numbers count puzzle days since then.
  */
 
 export type IsoDate = string;
@@ -23,8 +23,8 @@ export const BANK_HOLIDAYS: ReadonlySet<IsoDate> = new Set([
 /** Last date the bank holiday list is known to be complete for. */
 export const BANK_HOLIDAYS_COVER_UNTIL: IsoDate = '2029-12-31';
 
-/** The game is off every year from 25 December to 4 January, inclusive. */
-export const CHRISTMAS_BREAK = { from: '12-25', to: '01-04' } as const;
+/** The game is off every year from 25 December to 3 January, inclusive. */
+export const CHRISTMAS_BREAK = { from: '12-25', to: '01-03' } as const;
 
 export function isChristmasBreak(date: IsoDate): boolean {
   const md = date.slice(5);

@@ -30,7 +30,7 @@ describe('puzzle calendar', () => {
     const expected: Record<string, number> = {
       '2026-12-14': 1, '2026-12-15': 2, '2026-12-16': 3, '2026-12-17': 4, '2026-12-18': 5,
       '2026-12-21': 6, '2026-12-22': 7, '2026-12-23': 8, '2026-12-24': 9,
-      '2027-01-05': 10, '2027-01-06': 11,
+      '2027-01-04': 10, '2027-01-05': 11,
     };
     for (const [date, n] of Object.entries(expected)) {
       expect(puzzleNumber(date), date).toBe(n);
@@ -45,15 +45,15 @@ describe('puzzle calendar', () => {
   it('finds the next puzzle day', () => {
     expect(nextPuzzleDay('2026-12-01')).toBe('2026-12-14');
     expect(nextPuzzleDay('2026-12-24')).toBe('2026-12-24');
-    expect(nextPuzzleDay('2026-12-25')).toBe('2027-01-05');
+    expect(nextPuzzleDay('2026-12-25')).toBe('2027-01-04');
   });
 
-  it('is off for the Christmas break, 25 Dec to 4 Jan, every year', () => {
-    for (const d of ['2026-12-29', '2026-12-30', '2026-12-31', '2027-01-04', '2027-12-29', '2028-01-04']) {
+  it('is off for the Christmas break, 25 Dec to 3 Jan, every year', () => {
+    for (const d of ['2026-12-29', '2026-12-30', '2026-12-31', '2027-12-29', '2028-01-03']) {
       expect(isChristmasBreak(d), d).toBe(true);
       expect(isPuzzleDay(d), d).toBe(false);
     }
-    for (const d of ['2026-12-24', '2027-01-05', '2027-12-24', '2028-01-05']) expect(isChristmasBreak(d), d).toBe(false);
+    for (const d of ['2026-12-24', '2027-01-04', '2027-12-24', '2028-01-04']) expect(isChristmasBreak(d), d).toBe(false);
     expect(isPuzzleDay('2027-12-23')).toBe(true);
   });
 
@@ -90,12 +90,12 @@ describe('today', () => {
   });
 
   it('in the Christmas break there is no puzzle; the latest was Christmas Eve', () => {
-    for (const d of ['2026-12-25', '2026-12-30', '2027-01-04']) {
+    for (const d of ['2026-12-25', '2026-12-30', '2027-01-03']) {
       expect(today(new Date(`${d}T12:00:00Z`))).toEqual({
         date: d,
         puzzleNumber: null,
         latestPuzzleNumber: 9,
-        nextPuzzleDate: '2027-01-05',
+        nextPuzzleDate: '2027-01-04',
       });
     }
   });

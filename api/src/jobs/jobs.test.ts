@@ -170,7 +170,7 @@ describe('monthly report', () => {
     clock.now = new Date('2026-12-31T09:00:00Z');
     expect(await runMonthlyReport(deps, cfg, null)).toEqual({ skipped: 'Not the first puzzle day of the month' });
 
-    clock.now = new Date('2027-01-05T09:00:00Z'); // the Christmas break ends on 4 Jan
+    clock.now = new Date('2027-01-04T09:00:00Z'); // the Christmas break ends on 3 Jan
     expect(await runMonthlyReport(deps, cfg, null)).toEqual({ month: '2026-12', recipients: 2, sent: 2, alreadySent: 0, failed: 0 });
     expect(sent.map((s) => s.body.personalizations[0].to[0].email).sort()).toEqual(['ann@qualco.co.uk', 'bob@qualco.co.uk']);
     expect(sent.find((s) => s.body.personalizations[0].to[0].email === 'ann@qualco.co.uk')!.body.subject).toBe('🏆 You won QWordle in December 2026!');
@@ -182,7 +182,7 @@ describe('monthly report', () => {
 
   it('releases the claim when sending fails, so a retry can send it', async () => {
     const { deps, clock, cfg } = await december();
-    clock.now = new Date('2027-01-05T09:00:00Z');
+    clock.now = new Date('2027-01-04T09:00:00Z');
     const failing = { ...cfg, fetch: (async () => new Response('nope', { status: 500 })) as unknown as typeof fetch };
     await expect(runMonthlyReport(deps, failing, null)).rejects.toThrow(/3 failed/);
     expect(await runMonthlyReport(deps, cfg, null)).toMatchObject({ sent: 3 });
@@ -196,7 +196,7 @@ describe('monthly report', () => {
 
   it('renders an escaped, branded email', async () => {
     const { deps, clock, cfg } = await december();
-    clock.now = new Date('2027-01-05T09:00:00Z');
+    clock.now = new Date('2027-01-04T09:00:00Z');
     const mail = await previewMonthlyEmail(deps, cfg, '2026-12', 'bob');
     expect(mail.subject).toBe('Your QWordle roundup for December 2026: 2nd place');
     expect(mail.html).toContain('Bob &lt;b&gt;Smith&lt;/b&gt;');
