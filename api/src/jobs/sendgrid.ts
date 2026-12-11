@@ -8,7 +8,7 @@ export async function sendEmail(cfg: JobConfig, to: { email: string; name: strin
     headers: { Authorization: `Bearer ${cfg.sendgridApiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       personalizations: [{ to: [to] }],
-      from: { email: cfg.mailFrom, name: 'The Daily Q' },
+      from: { email: cfg.mailFrom, name: 'QWordle' },
       subject: mail.subject,
       content: [
         { type: 'text/plain', value: mail.text },

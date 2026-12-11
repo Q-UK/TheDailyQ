@@ -2,6 +2,7 @@ import { LAUNCH_DATE, score, today, type Colour } from '@qualco-wordle/engine';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { loginUrl } from '../auth';
 import { longDate, relativeDay } from '../lib/dates';
+import { Wordmark } from './Logo';
 import { FlameIcon, GridIcon, MicrosoftLogo, TrophyIcon } from './icons';
 import { FLIP_MS, FLIP_STEP_MS, Tile } from './Tile';
 
@@ -163,10 +164,7 @@ export function SignIn() {
         </div>
 
         <h1 className="animate-rise font-heading text-4xl font-extrabold tracking-tight text-q-blue dark:text-white" style={rise(120)}>
-          The Daily{' '}
-          <span className="inline-flex h-11 w-11 -rotate-6 items-center justify-center rounded-lg bg-q-blue align-middle text-white shadow-md dark:bg-q-sky dark:text-q-ink">
-            Q
-          </span>
+          <Wordmark size="lg" />
         </h1>
         <p className="mx-auto mt-3 max-w-xs animate-rise font-sans text-q-text dark:text-[#c9d1dd]" style={rise(220)}>
           Five letters. Six guesses. One new word every weekday for everyone at Qualco UK.

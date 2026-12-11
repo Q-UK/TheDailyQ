@@ -1,4 +1,4 @@
-// The Daily Q: all Azure resources, deployed to one resource group.
+// QWordle: all Azure resources, deployed to one resource group.
 targetScope = 'resourceGroup'
 
 @description('Short prefix for resource names.')
@@ -35,7 +35,7 @@ param alertEmail string = ''
 @secure()
 param jobsKey string = ''
 
-@description('Client ID of the Entra app registration for the Daily Q Teams bot (single tenant). Empty means no bot.')
+@description('Client ID of the Entra app registration for the QWordle Teams bot (single tenant). Empty means no bot.')
 param botAppId string = ''
 
 @description('Client secret of the bot app registration.')
@@ -86,7 +86,7 @@ resource alertGroup 'Microsoft.Insights/actionGroups@2023-01-01' = {
   location: 'global'
   tags: tags
   properties: {
-    groupShortName: 'DailyQ'
+    groupShortName: 'QWordle'
     enabled: true
     emailReceivers: empty(alertEmail) ? [] : [
       { name: 'owner', emailAddress: alertEmail, useCommonAlertSchema: true }
@@ -101,7 +101,7 @@ resource apiErrorsAlert 'Microsoft.Insights/scheduledQueryRules@2023-03-15-previ
   location: location
   tags: tags
   properties: {
-    displayName: 'The Daily Q: API server errors'
+    displayName: 'QWordle: API server errors'
     description: 'More than 3 API requests returned 5xx in 15 minutes (e.g. database down, missing DAILY_SEED).'
     severity: 1
     enabled: true
@@ -248,8 +248,8 @@ resource bot 'Microsoft.BotService/botServices@2022-09-15' = if (!empty(botAppId
   kind: 'azurebot'
   dependsOn: [domain] // the endpoint may be on the custom domain
   properties: {
-    displayName: 'The Daily Q'
-    description: 'Lunchtime reminders for The Daily Q'
+    displayName: 'QWordle'
+    description: 'Lunchtime reminders for QWordle'
     endpoint: 'https://${appHost}/api/bot/messages'
     msaAppId: botAppId
     msaAppType: 'SingleTenant'

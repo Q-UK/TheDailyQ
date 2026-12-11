@@ -10,5 +10,5 @@ export function shareText(puzzleNumber: number, game: GameView, opts: { highCont
   };
   const score = game.status === 'won' ? String(game.guesses.length) : 'X';
   const rows = game.guesses.map((g) => g.colours.map((c) => squares[c]).join(''));
-  return [`The Daily Q #${puzzleNumber} ${score}/${MAX_GUESSES}${game.hardMode ? '*' : ''}`, '', ...rows].join('\n');
+  return [`QWordle #${puzzleNumber} ${score}/${MAX_GUESSES}${game.hardMode ? '*' : ''}`, '', ...rows].join('\n');
 }

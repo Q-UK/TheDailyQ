@@ -1,4 +1,4 @@
-// The Daily Q database (Azure SQL). SQL Server has no enums or JSON in Prisma,
+// QWordle database (Azure SQL). SQL Server has no enums or JSON in Prisma,
 // so status is a string and guesses live in their own table.
 
 generator client {

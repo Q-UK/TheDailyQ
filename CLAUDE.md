@@ -1,4 +1,4 @@
-# The Daily Q
+# QWordle
 
 A daily five-letter word game for Qualco UK staff, in the style of Wordle. Players sign in with their Entra ID (Microsoft) accounts, play one puzzle each weekday, and compete on leaderboards.
 
@@ -80,6 +80,6 @@ Launch moved to **Monday 14 December 2026**, so scope is split:
 - **Alerts**: a log alert on API 5xx (more than 3 in 15 minutes) goes to the `qukwordle-alerts` action group; its email comes from the `ALERT_EMAIL` GitHub secret.
 - The mssql adapter reads URL timeouts in **milliseconds**, the Prisma CLI in seconds. Keep seconds in `DATABASE_URL`; `api/src/lib/db.ts` converts them.
 - Serverless SQL (dev, beta) auto-pauses and can add about a minute to the first request after idle. Production is Basic tier so it never sleeps; don't move it back to the free offer (its 100,000 vCore-seconds a month run out with normal daytime play).
-- The app's name is **The Daily Q**. Don't use the name "Wordle" or NYT branding in the app. Internal identifiers (repo, `qualco-wordle` packages, `qukwordle-*` Azure resources) keep their names; players don't see them.
+- The app's name is **QWordle** (renamed from The Daily Q on 11 Dec 2026; the owner accepted the "Wordle" trademark risk for this internal game). Its logo is the Q tile with a green tile for a tail: `apps/web/src/components/Logo.tsx`, `apps/web/public/favicon.svg` and the Teams icons share the artwork. Never use NYT branding or another game's name. Internal identifiers keep their old names: the repo, `qualco-wordle` packages, `qukwordle-*` Azure resources, the `dailyq.qualco.co.uk` domain, `dailyq.*` browser storage keys and the Entra app registration ("The Daily Q").
 - Sign-in redirect URIs (production and each PR preview) are added and removed by hand on the Entra app. The pipeline only prints them; don't automate it or give the deploy identity rights over the app registration.
 - Owner: James Fraser (Head of Infrastructure), who reviews and deploys. Keep explanations brief.

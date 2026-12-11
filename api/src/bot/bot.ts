@@ -25,7 +25,7 @@ export interface BotContext {
 
 const HELP = (appUrl: string) =>
   [
-    "I'm the **Daily Q** bot. On puzzle days I send you a reminder at lunchtime if you haven't played yet.",
+    "I'm the **QWordle** bot. On puzzle days I send you a reminder at lunchtime if you haven't played yet.",
     '',
     '- **stop**: turn reminders off',
     '- **start**: turn them back on',

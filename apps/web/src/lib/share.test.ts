@@ -15,13 +15,13 @@ describe('shareText', () => {
 
   it('has the number, score, hard-mode star and squares but no letters', () => {
     const text = shareText(12, game, { highContrast: false, dark: false });
-    expect(text).toBe('The Daily Q #12 2/6*\n\n⬜⬜🟧⬜🟩\n🟩🟩🟩🟩🟩');
+    expect(text).toBe('QWordle #12 2/6*\n\n⬜⬜🟧⬜🟩\n🟩🟩🟩🟩🟩');
     expect(text).not.toMatch(/crane|slate/i);
   });
 
   it('uses blue for correct in high contrast, and X for a loss', () => {
     const text = shareText(3, { ...game, status: 'lost', hardMode: false }, { highContrast: true, dark: true });
-    expect(text.split('\n')[0]).toBe('The Daily Q #3 X/6');
+    expect(text.split('\n')[0]).toBe('QWordle #3 X/6');
     expect(text).toContain('⬛⬛🟧⬛🟦');
   });
 });

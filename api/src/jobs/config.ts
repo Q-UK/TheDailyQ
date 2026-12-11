@@ -9,7 +9,7 @@ export interface BotConfig {
 export interface JobConfig {
   /** Shared secret the scheduler sends in the x-jobs-key header. */
   jobsKey?: string;
-  /** The Daily Q Teams bot (Entra app registration used by the Azure Bot resource). */
+  /** The QWordle Teams bot (Entra app registration used by the Azure Bot resource). */
   bot?: BotConfig;
   sendgridApiKey?: string;
   /** Sender address, verified in SendGrid. */

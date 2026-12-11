@@ -108,7 +108,7 @@ export function SettingsModal({ prefs, update, hardModeLocked, gameHardMode, use
       <Row title="Monthly email" hint="A roundup of your month and the company leaderboard.">
         <ServerSwitch server={server} setting="monthlyEmail" label="Monthly email" />
       </Row>
-      <Row title="Teams reminder" hint="A lunchtime message from the Daily Q app in Teams if you haven't played yet.">
+      <Row title="Teams reminder" hint="A lunchtime message from the QWordle app in Teams if you haven't played yet.">
         <ServerSwitch server={server} setting="teamsReminder" label="Teams reminder" />
       </Row>
       <Row title="Theme" hint="Light, dark or match your device.">

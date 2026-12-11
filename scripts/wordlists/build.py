@@ -1,4 +1,4 @@
-"""Build the answers and allowed-guesses lists for The Daily Q.
+"""Build the answers and allowed-guesses lists for QWordle.
 
   python3 -I build.py <words.json from parse_scowl.py> <output dir>
 

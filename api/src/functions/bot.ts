@@ -5,7 +5,7 @@ import { gameDeps } from '../game/deps.js';
 import { jobConfig } from '../jobs/config.js';
 
 /**
- * Messages from Teams to the Daily Q bot. The SWA route is anonymous because
+ * Messages from Teams to the QWordle bot. The SWA route is anonymous because
  * Teams can't sign in; the Bot Framework token is checked here instead.
  */
 app.http('botMessages', {

@@ -6,7 +6,7 @@ import { Button } from './Modal';
 export function NoPuzzle({ today, onStats }: { today: Today; onStats: () => void }) {
   const beforeLaunch = today.date < LAUNCH_DATE;
   const reason = beforeLaunch
-    ? `The Daily Q launches on ${longDate(LAUNCH_DATE)}.`
+    ? `QWordle launches on ${longDate(LAUNCH_DATE)}.`
     : BANK_HOLIDAYS.has(today.date)
       ? "It's a bank holiday, so there's no puzzle today."
       : "It's the weekend, so there's no puzzle today.";
