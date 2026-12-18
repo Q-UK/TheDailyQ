@@ -46,6 +46,8 @@ export interface PlayerRecord {
   name: string;
   email: string;
   monthlyEmail: boolean;
+  /** Kept off leaderboards, rival search and the monthly report. */
+  hidden: boolean;
 }
 
 /** A finished game, for reports. */
@@ -116,8 +118,11 @@ export interface GameStore {
    */
   addGuess(gameId: number, position: number, guess: StoredGuess, status: GameStatus, now: Date): Promise<void>;
   finishedGames(userId: string): Promise<FinishedGame[]>;
-  /** Finished games for puzzles from..to (inclusive), grouped by user and result. */
-  leaderboardRows(from: number, to: number): Promise<LeaderboardRow[]>;
+  /**
+   * Finished games for puzzles from..to (inclusive), grouped by user and result.
+   * Hidden players are left out, except `alsoUserId` (so they still see their own recap).
+   */
+  leaderboardRows(from: number, to: number, alsoUserId?: string): Promise<LeaderboardRow[]>;
 
   // ---- Scheduled jobs (Teams reminder, monthly email) ----
   /** Finished games for puzzles from..to (inclusive). */

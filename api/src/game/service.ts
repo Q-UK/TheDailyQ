@@ -214,7 +214,7 @@ export async function getStats(deps: GameDeps, user: Principal): Promise<Stats> 
 export async function getRecap(deps: GameDeps, user: Principal): Promise<DayRecap> {
   const n = today(deps.now()).puzzleNumber;
   if (n == null) throw new GameError(404, 'no_puzzle', 'There is no puzzle today');
-  const recap = dayRecap(await deps.store.leaderboardRows(n, n), user.userId);
+  const recap = dayRecap(await deps.store.leaderboardRows(n, n, user.userId), user.userId);
   if (!recap) throw new GameError(409, 'not_finished', "Finish today's puzzle to see how everyone did");
   return recap;
 }

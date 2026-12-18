@@ -103,12 +103,16 @@ export class PrismaStore implements GameStore {
     return games.map((g) => ({ puzzleNumber: g.puzzleNumber, won: g.status === 'won', guessCount: g.guessCount }));
   }
 
-  async leaderboardRows(from: number, to: number): Promise<LeaderboardRow[]> {
+  async leaderboardRows(from: number, to: number, alsoUserId?: string): Promise<LeaderboardRow[]> {
     // At most 7 groups per player (won in 1..6, lost), so this stays small even for all-time.
     const [groups, users] = await Promise.all([
       this.db.game.groupBy({
         by: ['userId', 'status', 'guessCount'],
-        where: { puzzleNumber: { gte: from, lte: to }, status: { in: ['won', 'lost'] } },
+        where: {
+          puzzleNumber: { gte: from, lte: to },
+          status: { in: ['won', 'lost'] },
+          OR: [{ user: { hidden: false } }, ...(alsoUserId ? [{ userId: alsoUserId }] : [])],
+        },
         _count: { _all: true },
       }),
       this.db.user.findMany({ select: { id: true, email: true, displayName: true } }),
@@ -132,8 +136,8 @@ export class PrismaStore implements GameStore {
   }
 
   async players(): Promise<PlayerRecord[]> {
-    const users = await this.db.user.findMany({ select: { id: true, email: true, displayName: true, monthlyEmail: true } });
-    return users.map((u) => ({ id: u.id, name: playerName(u), email: u.email, monthlyEmail: u.monthlyEmail }));
+    const users = await this.db.user.findMany({ select: { id: true, email: true, displayName: true, monthlyEmail: true, hidden: true } });
+    return users.map((u) => ({ id: u.id, name: playerName(u), email: u.email, monthlyEmail: u.monthlyEmail, hidden: u.hidden }));
   }
 
   async puzzleAnswers(from: number, to: number) {

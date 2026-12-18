@@ -125,7 +125,9 @@ async function monthlyReports(deps: GameDeps, month: string) {
     deps.store.puzzleAnswers(range.from, range.to),
     deps.store.openingWords(range.from, range.to, 3),
   ]);
-  return buildMonthlyReport({ month, range, games, players, answers, openingWords });
+  // Hidden players are left out of the report (and so get no email).
+  const hidden = new Set(players.filter((p) => p.hidden).map((p) => p.id));
+  return buildMonthlyReport({ month, range, games: games.filter((g) => !hidden.has(g.userId)), players, answers, openingWords });
 }
 
 

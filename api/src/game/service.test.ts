@@ -210,6 +210,15 @@ describe('leaderboard', () => {
     expect((await getLeaderboard(deps, alice, { range: 'month', scope: null })).from).toBe('2026-12-14');
   });
 
+  it('leaves hidden players off, even their own board', async () => {
+    const { deps, store } = setup();
+    await play(deps, alice, ['slate', 'crane']);
+    await play(deps, bob, ['crane']);
+    store.hidden.add('bob');
+    const board = await getLeaderboard(deps, bob, { range: 'day', scope: null });
+    expect(board).toMatchObject({ players: 1, entries: [{ name: 'Alice' }], me: null });
+  });
+
   it('is empty before launch', async () => {
     const { deps } = setup(new Date('2026-12-11T12:00:00Z'));
     expect(await getLeaderboard(deps, alice, { range: 'all', scope: null })).toMatchObject({ from: null, players: 0, entries: [] });
@@ -239,5 +248,14 @@ describe('day recap', () => {
     const r = await getRecap(deps, alice);
     expect(r).toMatchObject({ finished: 2, solved: 2, averageGuesses: 1.5, beatPercent: 0, sameResult: 0 });
     expect(JSON.stringify(r)).not.toMatch(/crane|carol/i);
+  });
+
+  it('leaves hidden players out of everyone else’s counts, but still shows them their own', async () => {
+    const { deps, store } = setup();
+    store.hidden.add('carol');
+    await play(deps, carol, ['crane']);
+    await play(deps, alice, ['slate', 'crane']);
+    expect(await getRecap(deps, alice)).toMatchObject({ finished: 1, solved: 1 });
+    expect(await getRecap(deps, carol)).toMatchObject({ finished: 2, solved: 2 });
   });
 });

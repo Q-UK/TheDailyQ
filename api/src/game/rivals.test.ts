@@ -40,6 +40,14 @@ describe('finding players', () => {
     expect(await searchPlayers(deps, ann, 'b')).toEqual([]); // at least 2 characters
     expect(JSON.stringify(await searchPlayers(deps, ann, 'o'))).not.toContain('"bob"');
   });
+
+  it('never finds or invites hidden players', async () => {
+    const { deps, store } = setup();
+    await signIn(deps, ann, bob);
+    store.hidden.add('bob');
+    expect(await searchPlayers(deps, ann, 'bob')).toEqual([]);
+    await rejects(inviteRival(deps, ann, handle(bob)), 'player_not_found');
+  });
 });
 
 describe('invites', () => {
