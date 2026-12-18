@@ -21,6 +21,9 @@ model User {
   monthlyEmail   Boolean        @default(true)
   /// Receives the lunchtime Teams reminder (Settings, or reply "stop" to the bot).
   teamsReminder  Boolean        @default(true)
+  /// Left off leaderboards, recaps, rival search and the monthly report (e.g. admin
+  /// and test accounts). Set by hand in SQL; the account can still play.
+  hidden         Boolean        @default(false)
   createdAt      DateTime       @default(now())
   lastSeenAt     DateTime       @default(now())
   games          Game[]

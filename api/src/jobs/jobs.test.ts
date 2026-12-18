@@ -180,6 +180,15 @@ describe('monthly report', () => {
     expect(sent).toHaveLength(2);
   });
 
+  it('leaves hidden players out of the report and sends them nothing', async () => {
+    const { deps, clock, cfg, sent, store } = await december();
+    store.hidden.add('ann');
+    clock.now = new Date('2027-01-04T09:00:00Z');
+    expect(await runMonthlyReport(deps, cfg, null)).toMatchObject({ recipients: 2, sent: 2 });
+    expect(sent.map((s) => s.body.personalizations[0].to[0].email).sort()).toEqual(['bob@qualco.co.uk', 'cat@qualco.co.uk']);
+    expect(sent.find((s) => s.body.personalizations[0].to[0].email === 'bob@qualco.co.uk')!.body.subject).toBe('🏆 You won QWordle in December 2026!');
+  });
+
   it('releases the claim when sending fails, so a retry can send it', async () => {
     const { deps, clock, cfg } = await december();
     clock.now = new Date('2027-01-04T09:00:00Z');
@@ -218,7 +227,7 @@ describe('helpers', () => {
       month: '2026-12',
       range: { from: 1, to: 12 },
       games: [{ userId: 'cat', puzzleNumber: 1, won: false, guessCount: 6 }],
-      players: [{ id: 'cat', name: 'cat', email: 'cat@qualco.co.uk', monthlyEmail: true }],
+      players: [{ id: 'cat', name: 'cat', email: 'cat@qualco.co.uk', monthlyEmail: true, hidden: false }],
       answers: [],
       openingWords: [],
     });

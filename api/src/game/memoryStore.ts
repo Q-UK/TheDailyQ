@@ -13,6 +13,7 @@ export class MemoryStore implements GameStore {
   rivalries: RivalryRecord[] = [];
   teams = new Map<string, TeamsConversationRef>();
   lastSeen = new Map<string, Date>();
+  hidden = new Set<string>();
 
   async touchUser(user: UserInfo) {
     const before = this.users.get(user.id);
@@ -68,10 +69,11 @@ export class MemoryStore implements GameStore {
       .filter((g) => g.userId === userId && g.status !== 'playing')
       .map((g) => ({ puzzleNumber: g.puzzleNumber, won: g.status === 'won', guessCount: g.guesses.length }));
   }
-  async leaderboardRows(from: number, to: number): Promise<LeaderboardRow[]> {
+  async leaderboardRows(from: number, to: number, alsoUserId?: string): Promise<LeaderboardRow[]> {
     const groups = new Map<string, LeaderboardRow>();
     for (const g of this.games) {
       if (g.status === 'playing' || g.puzzleNumber < from || g.puzzleNumber > to) continue;
+      if (this.hidden.has(g.userId) && g.userId !== alsoUserId) continue;
       const key = `${g.userId}|${g.status}|${g.guesses.length}`;
       const row = groups.get(key) ?? {
         userId: g.userId,
@@ -97,6 +99,7 @@ export class MemoryStore implements GameStore {
       name: playerName(u),
       email: u.email,
       monthlyEmail: this.settings.get(u.id)?.monthlyEmail ?? true,
+      hidden: this.hidden.has(u.id),
     }));
   }
   async puzzleAnswers(from: number, to: number) {

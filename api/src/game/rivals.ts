@@ -32,7 +32,7 @@ export async function searchPlayers(deps: GameDeps, user: Principal, q: string |
     open.map((r) => [otherSide(r, user.userId), r.status === 'active' ? 'active' : r.challengerId === user.userId ? 'invited' : 'invited_you'] as const),
   );
   return players
-    .filter((p) => p.id !== user.userId)
+    .filter((p) => p.id !== user.userId && !p.hidden)
     .filter((p) => p.name.toLowerCase().includes(query) || p.email.toLowerCase().split('@')[0]!.includes(query))
     .sort((a, b) => a.name.localeCompare(b.name))
     .slice(0, 10)
@@ -43,7 +43,7 @@ export async function inviteRival(deps: GameDeps, user: Principal, handle: unkno
   if (typeof handle !== 'string' || !handle) throw new GameError(400, 'invalid_handle', 'Choose a player to challenge');
   await touch(deps, user);
   const [players, open] = await Promise.all([deps.store.players(), deps.store.openRivalries(user.userId)]);
-  const target = players.find((p) => playerHandle(deps.seed, p.id) === handle);
+  const target = players.find((p) => !p.hidden && playerHandle(deps.seed, p.id) === handle);
   if (!target) throw new GameError(404, 'player_not_found', 'That player could not be found');
   if (target.id === user.userId) throw new GameError(400, 'self', "You can't challenge yourself");
 
